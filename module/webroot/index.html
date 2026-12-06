@@ -2,131 +2,249 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0a0714">
 <title>Arkael Gaming AI</title>
 <style>
   :root {
-    --bg: #0d0b14;
-    --card: #17131f;
-    --border: #2a2338;
-    --text: #ece7f5;
-    --muted: #a89ec0;
+    --bg: #0a0714;
+    --card: rgba(24, 18, 40, .72);
+    --card-solid: #151024;
+    --border: rgba(167, 139, 250, .16);
+    --text: #f1ecfb;
+    --muted: #9d92b8;
     --accent: #8b5cf6;
-    --accent-soft: #c4b5fd;
+    --accent2: #c084fc;
+    --accent-soft: #d8c8ff;
     --ok: #34d399;
-    --err: #f87171;
+    --err: #fb7185;
+    --warn: #fbbf24;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { background: var(--bg); }
   body {
-    background: var(--bg);
     color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    padding: 16px;
+    min-height: 100vh;
+    padding: 0 16px calc(28px + env(safe-area-inset-bottom));
+    background:
+      radial-gradient(520px 320px at 85% -60px, rgba(139, 92, 246, .35), transparent 70%),
+      radial-gradient(420px 300px at -10% 180px, rgba(192, 132, 252, .14), transparent 70%),
+      var(--bg);
+    background-repeat: no-repeat;
   }
-  .header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
-  .header img { width: 56px; height: 56px; border-radius: 14px; }
-  .header h1 { font-size: 20px; line-height: 1.2; }
-  .header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .wrap { max-width: 560px; margin: 0 auto; }
+
+  /* Hero */
+  .hero { text-align: center; padding: 34px 0 22px; }
+  .logo-ring {
+    width: 118px; height: 118px; margin: 0 auto 16px; border-radius: 50%;
+    padding: 3px; position: relative;
+    background: conic-gradient(from 210deg, #8b5cf6, #c084fc, #6d28d9, #8b5cf6);
+    box-shadow: 0 0 34px rgba(139, 92, 246, .55), 0 0 90px rgba(139, 92, 246, .22);
+    animation: pulse 3.6s ease-in-out infinite;
+  }
+  .logo-ring img { width: 100%; height: 100%; border-radius: 50%; display: block; background: #12091f; }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 30px rgba(139, 92, 246, .45), 0 0 80px rgba(139, 92, 246, .18); }
+    50%      { box-shadow: 0 0 44px rgba(139, 92, 246, .7),  0 0 110px rgba(139, 92, 246, .3); }
+  }
+  .hero h1 {
+    font-size: 26px; font-weight: 800; letter-spacing: .2px;
+    background: linear-gradient(90deg, #fff, var(--accent-soft) 55%, var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .hero p { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+  .pills { display: flex; justify-content: center; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    background: rgba(139, 92, 246, .12); border: 1px solid var(--border); color: var(--accent-soft);
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+  .pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .pill.warn .dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+
+  /* Cards */
   .card {
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 16px;
-    padding: 16px;
+    border-radius: 20px;
+    padding: 18px;
     margin-bottom: 14px;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
-  .card h2 { font-size: 15px; margin-bottom: 10px; color: var(--accent-soft); }
-  .row {
-    display: flex; justify-content: space-between; gap: 12px;
-    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+  .card h2 {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--accent-soft); margin-bottom: 14px;
   }
-  .row:last-child { border-bottom: none; }
-  .row span:first-child { color: var(--muted); }
-  .row span:last-child { text-align: right; word-break: break-word; }
-  input[type="password"] {
-    width: 100%; padding: 12px; border-radius: 10px;
-    border: 1px solid var(--border); background: var(--bg);
-    color: var(--text); font-size: 14px;
+  .card h2 svg { width: 16px; height: 16px; stroke: var(--accent2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Device tiles */
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile {
+    background: rgba(255, 255, 255, .035); border: 1px solid var(--border);
+    border-radius: 14px; padding: 12px 13px; min-width: 0;
   }
+  .tile .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
+  .tile .v { font-size: 15px; font-weight: 700; margin-top: 4px; word-break: break-word; }
+  .tile.wide { grid-column: 1 / -1; }
+  .meta { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .meta b { color: var(--text); font-weight: 600; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .chip {
+    font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 11.5px;
+    padding: 5px 9px; border-radius: 8px; background: rgba(139, 92, 246, .12);
+    border: 1px solid var(--border); color: var(--accent-soft);
+  }
+  .chip i { font-style: normal; color: var(--muted); }
+
+  /* Input + buttons */
+  input[type="password"], input[type="text"] {
+    width: 100%; padding: 14px; border-radius: 14px;
+    border: 1px solid var(--border); background: rgba(0, 0, 0, .35);
+    color: var(--text); font-size: 14px; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(139, 92, 246, .22); }
+  input::placeholder { color: #6f6590; }
   .btn {
-    background: var(--accent); color: #fff; border: none;
-    padding: 12px 16px; border-radius: 12px; font-weight: 600;
-    font-size: 14px; cursor: pointer; width: 100%; margin-top: 10px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; margin-top: 12px; padding: 14px 16px; border: none; border-radius: 14px;
+    font-size: 14.5px; font-weight: 700; cursor: pointer; color: #fff;
+    background: linear-gradient(135deg, #8b5cf6, #a855f7);
+    box-shadow: 0 8px 22px rgba(139, 92, 246, .32);
+    transition: transform .08s, opacity .15s;
   }
-  .btn:active { opacity: .85; }
-  .btn.secondary { background: #2a2338; color: var(--text); }
-  .modes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .btn:active { transform: scale(.98); opacity: .9; }
+  .btn:disabled { opacity: .55; }
+  .btn.secondary { background: rgba(255, 255, 255, .06); border: 1px solid var(--border); box-shadow: none; color: var(--text); }
+  .btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Modes */
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .mode-btn {
-    padding: 12px 6px; border-radius: 12px; border: 1px solid var(--border);
-    background: var(--bg); color: var(--text); font-weight: 600;
-    font-size: 14px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 16px 6px 13px; border-radius: 16px; cursor: pointer;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .035); color: var(--muted);
+    font-size: 13.5px; font-weight: 700; transition: all .15s;
   }
-  .mode-btn.active { border-color: var(--accent); background: rgba(139, 92, 246, .18); color: var(--accent-soft); }
-  .msg { margin-top: 10px; font-size: 13px; }
+  .mode-btn svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mode-btn small { font-size: 10.5px; font-weight: 500; opacity: .75; }
+  .mode-btn.active {
+    color: #fff; border-color: var(--accent);
+    background: linear-gradient(160deg, rgba(139, 92, 246, .38), rgba(168, 85, 247, .14));
+    box-shadow: 0 0 22px rgba(139, 92, 246, .3), inset 0 0 0 1px rgba(192, 132, 252, .35);
+  }
+
+  .msg { margin-top: 12px; font-size: 13px; min-height: 1em; }
   .msg.ok { color: var(--ok); }
   .msg.err { color: var(--err); }
-  .note { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 12px; line-height: 1.55; }
+  .note code { color: var(--accent-soft); font-size: 11.5px; }
+  footer { text-align: center; color: #5d5478; font-size: 11.5px; margin-top: 8px; }
+  .skeleton { color: var(--muted); font-size: 13px; text-align: center; padding: 8px 0; }
 </style>
 </head>
 <body>
-  <div class="header">
-    <img src="logo.png" alt="Arkael AI">
-    <div>
-      <h1>Arkael Gaming AI</h1>
-      <p>Tuning gaming otomatis dengan AI Gemini</p>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="logo-ring"><img src="logo.png" alt="Arkael AI"></div>
+    <h1>Arkael Gaming AI</h1>
+    <p>Tuning gaming otomatis dengan AI Gemini</p>
+    <div class="pills">
+      <span class="pill" id="pillSource"><span class="dot"></span><span id="pillSourceTxt">Memuat...</span></span>
+      <span class="pill" id="pillToken"><span class="dot"></span><span id="pillTokenTxt">Token</span></span>
     </div>
   </div>
 
   <div class="card">
-    <h2>Status</h2>
-    <div id="status">Memuat...</div>
+    <h2>
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+      Perangkat
+    </h2>
+    <div id="status"><div class="skeleton">Memuat...</div></div>
   </div>
 
   <div class="card">
-    <h2>Token Gemini</h2>
+    <h2>
+      <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
+      Token Gemini
+    </h2>
     <input type="password" id="token" placeholder="Tempel token Gemini (AIza...)" autocomplete="off">
-    <button class="btn" id="saveToken">Simpan Token</button>
+    <button class="btn" id="saveToken">
+      <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Simpan Token
+    </button>
     <div class="msg" id="tokenMsg"></div>
-    <p class="note">Token hanya tersimpan di HP kamu (/data/adb/arkael_gaming/gemini_key) dan hanya dikirim ke API Gemini Google. Token gratis bisa dibuat di Google AI Studio.</p>
+    <p class="note">Token hanya tersimpan di HP kamu (<code>/data/adb/arkael_gaming/gemini_key</code>) dan hanya dikirim ke API Gemini Google. Token gratis bisa dibuat di Google AI Studio.</p>
   </div>
 
   <div class="card">
-    <h2>Mode Gaming</h2>
+    <h2>
+      <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      Mode Gaming
+    </h2>
     <div class="modes">
-      <button class="mode-btn" data-mode="hemat">Hemat</button>
-      <button class="mode-btn" data-mode="seimbang">Seimbang</button>
-      <button class="mode-btn" data-mode="performa">Performa</button>
+      <button class="mode-btn" data-mode="hemat">
+        <svg viewBox="0 0 24 24"><path d="M12 22c4.5 0 8-3.4 8-8 0-5-4-8-8-12-4 4-8 7-8 12 0 4.6 3.5 8 8 8z"/><path d="M8 14a4 4 0 0 0 4 4"/></svg>
+        Hemat<small>Adem &amp; irit</small>
+      </button>
+      <button class="mode-btn" data-mode="seimbang">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        Seimbang<small>Harian</small>
+      </button>
+      <button class="mode-btn" data-mode="performa">
+        <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+        Performa<small>Maksimal</small>
+      </button>
     </div>
-    <button class="btn secondary" id="tuneNow">Terapkan Sekarang</button>
+    <button class="btn secondary" id="tuneNow">
+      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>Terapkan Sekarang
+    </button>
     <div class="msg" id="modeMsg"></div>
     <p class="note">Tanpa token, modul memakai profil bawaan sesuai RAM dan mode. Dengan token, Gemini yang menyusun profil sesuai spek HP kamu.</p>
   </div>
+
+  <footer>Arkael Gaming AI &middot; v1.0.2</footer>
+</div>
 
 <script>
 var API = 'http://127.0.0.1:8765/cgi-bin/api.sh';
 function esc(s) {
   return String(s == null ? '' : s)
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-function row(k, v) {
-  return '<div class="row"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>';
+function tile(k, v, wide) {
+  return '<div class="tile' + (wide ? ' wide' : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>';
 }
 function renderStatus(d) {
-  var h = '';
-  h += row('Perangkat', d.device || '-');
-  h += row('Chipset', d.soc || '-');
-  h += row('RAM', (d.ram_gb != null ? d.ram_gb + ' GB' : '-'));
-  h += row('Android', d.android || '-');
-  h += row('Mode aktif', d.mode || '-');
-  h += row('Profil', d.source === 'gemini' ? 'Gemini AI' : 'Bawaan');
-  h += row('Token Gemini', d.token_set ? 'Tersimpan' : 'Belum diisi');
-  h += row('Tuning terakhir', d.last_tune || '-');
+  var h = '<div class="grid">';
+  h += tile('Perangkat', d.device || '-', true);
+  h += tile('Chipset', d.soc || '-');
+  h += tile('RAM', d.ram_gb != null ? d.ram_gb + ' GB' : '-');
+  h += tile('Android', d.android || '-');
+  h += tile('Mode aktif', d.mode || '-');
+  h += '</div>';
+  h += '<div class="meta">Tuning terakhir: <b>' + esc(d.last_tune || '-') + '</b></div>';
   if (d.applied) {
     var keys = Object.keys(d.applied);
     if (keys.length) {
-      h += row('Diterapkan', keys.map(function(k) { return k + '=' + d.applied[k]; }).join(', '));
+      h += '<div class="chips">' + keys.map(function(k) {
+        return '<span class="chip"><i>' + esc(k) + '=</i>' + esc(d.applied[k]) + '</span>';
+      }).join('') + '</div>';
     }
   }
   document.getElementById('status').innerHTML = h;
+
+  var gem = d.source === 'gemini';
+  var ps = document.getElementById('pillSource');
+  ps.className = 'pill ' + (gem ? 'ok' : 'warn');
+  document.getElementById('pillSourceTxt').textContent = gem ? 'Profil Gemini AI' : 'Profil bawaan';
+  var pt = document.getElementById('pillToken');
+  pt.className = 'pill ' + (d.token_set ? 'ok' : 'warn');
+  document.getElementById('pillTokenTxt').textContent = d.token_set ? 'Token tersimpan' : 'Token belum diisi';
+
   document.querySelectorAll('.mode-btn').forEach(function(b) {
     b.classList.toggle('active', b.getAttribute('data-mode') === d.mode);
   });
@@ -134,54 +252,51 @@ function renderStatus(d) {
 function loadStatus() {
   fetch(API + '?action=status').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
     fetch('status.json').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
-      document.getElementById('status').textContent = 'Server lokal belum jalan. Reboot HP atau jalankan ulang modul.';
+      document.getElementById('status').innerHTML = '<div class="skeleton">Server lokal belum jalan. Reboot HP atau jalankan ulang modul.</div>';
+      document.getElementById('pillSourceTxt').textContent = 'Server mati';
     });
   });
 }
+function say(id, text, ok) {
+  var m = document.getElementById(id);
+  m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');
+}
 document.getElementById('saveToken').addEventListener('click', function() {
   var t = document.getElementById('token').value.trim();
-  var m = document.getElementById('tokenMsg');
-  if (t.length < 10) { m.textContent = 'Token terlalu pendek.'; m.className = 'msg err'; return; }
+  if (t.length < 10) { say('tokenMsg', 'Token terlalu pendek.', false); return; }
   fetch(API + '?action=save-token', { method: 'POST', body: t }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.ok) {
-      m.textContent = 'Token tersimpan di HP kamu.'; m.className = 'msg ok';
+      say('tokenMsg', 'Token tersimpan di HP kamu.', true);
       document.getElementById('token').value = '';
       loadStatus();
     } else {
-      m.textContent = 'Gagal: ' + (d.error || 'tidak diketahui'); m.className = 'msg err';
+      say('tokenMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
     }
-  }).catch(function() {
-    m.textContent = 'Server lokal tidak merespons.'; m.className = 'msg err';
-  });
+  }).catch(function() { say('tokenMsg', 'Server lokal tidak merespons.', false); });
 });
 document.querySelectorAll('.mode-btn').forEach(function(b) {
   b.addEventListener('click', function() {
     var mode = b.getAttribute('data-mode');
-    var m = document.getElementById('modeMsg');
     fetch(API + '?action=set-mode', { method: 'POST', body: mode }).then(function(r) { return r.json(); }).then(function(d) {
       if (d.ok) {
-        m.textContent = 'Mode ' + mode + ' dipilih, tuning berjalan...'; m.className = 'msg ok';
+        say('modeMsg', 'Mode ' + mode + ' dipilih, tuning berjalan...', true);
+        document.querySelectorAll('.mode-btn').forEach(function(x) { x.classList.toggle('active', x === b); });
         setTimeout(loadStatus, 3000);
       } else {
-        m.textContent = 'Gagal: ' + (d.error || 'tidak diketahui'); m.className = 'msg err';
+        say('modeMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
       }
-    }).catch(function() {
-      m.textContent = 'Server lokal tidak merespons. Coba tombol Action di Magisk.'; m.className = 'msg err';
-    });
+    }).catch(function() { say('modeMsg', 'Server lokal tidak merespons. Coba tombol Action di Magisk.', false); });
   });
 });
 document.getElementById('tuneNow').addEventListener('click', function() {
-  var m = document.getElementById('modeMsg');
   fetch(API + '?action=tune-now', { method: 'POST' }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.ok) {
-      m.textContent = 'Tuning berjalan, tunggu beberapa detik...'; m.className = 'msg ok';
+      say('modeMsg', 'Tuning berjalan, tunggu beberapa detik...', true);
       setTimeout(loadStatus, 5000);
     } else {
-      m.textContent = 'Gagal: ' + (d.error || 'tidak diketahui'); m.className = 'msg err';
+      say('modeMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
     }
-  }).catch(function() {
-    m.textContent = 'Server lokal tidak merespons. Coba tombol Action di Magisk.'; m.className = 'msg err';
-  });
+  }).catch(function() { say('modeMsg', 'Server lokal tidak merespons. Coba tombol Action di Magisk.', false); });
 });
 loadStatus();
 </script>

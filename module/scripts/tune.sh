@@ -356,6 +356,28 @@ write_status() {
   } > "$WEBROOT/status.json" 2>/dev/null || log "status.json gagal ditulis"
 }
 
+# Notifikasi kecil dengan ikon gamepad monokrom (ikon sistem otomatis diwarnai).
+# Nonaktifkan dengan: touch /data/adb/arkael_gaming/no_notif
+notify() {
+  [ -f "$DATA_DIR/no_notif" ] && return 0
+  command -v cmd >/dev/null 2>&1 || return 0
+  local msg="Mode $1 aktif, profil $2"
+  local icon="$MODDIR/res/ic_gamepad.png"
+  (
+    # Tunggu sistem siap (maks ~90 detik) supaya notifikasi saat boot tidak gagal
+    n=0
+    while [ "$(getprop sys.boot_completed 2>/dev/null)" != "1" ] && [ $n -lt 45 ]; do
+      sleep 2; n=$((n + 1))
+    done
+    if [ -f "$icon" ]; then
+      cmd notification post -i "file://$icon" -t "Arkael Gaming AI" arkael_gaming "$msg" >/dev/null 2>&1 \
+        || cmd notification post -t "Arkael Gaming AI" arkael_gaming "$msg" >/dev/null 2>&1
+    else
+      cmd notification post -t "Arkael Gaming AI" arkael_gaming "$msg" >/dev/null 2>&1
+    fi
+  ) >/dev/null 2>&1 &
+}
+
 main() {
   local FORCE=${1:-}
   mkdir -p "$DATA_DIR"
@@ -389,6 +411,7 @@ main() {
   apply_profile "$PROFILE"
   write_status "$MODE" "$SOURCE"
   log "tune mode=$MODE source=$SOURCE applied:$APPLIED"
+  notify "$MODE" "$SOURCE"
 }
 
 # Jalankan main hanya bila dieksekusi langsung, bukan saat di-source (untuk tes)
