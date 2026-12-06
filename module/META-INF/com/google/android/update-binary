@@ -1,0 +1,59 @@
+#!/sbin/sh
+# Arkael Gaming AI — installer untuk Magisk & KernelSU
+# Installer mandiri: tidak bergantung pada util_functions.sh
+# Dipanggil sebagai: update-binary <api> <outfd> <zipfile>
+umask 022
+OUTFD=$2
+ZIPFILE=$3
+ui_print() {
+  if [ -n "$OUTFD" ] && [ -e "/proc/self/fd/$OUTFD" ]; then
+    echo -e "ui_print $1\nui_print" > "/proc/self/fd/$OUTFD"
+  else
+    echo "$1"
+  fi
+}
+MODID=arkael_gaming_ai
+ui_print "***********************************"
+ui_print "  Arkael Gaming AI v1.0.0"
+ui_print "***********************************"
+mount /data 2>/dev/null
+# Cari busybox (Magisk / KernelSU / sistem)
+BB=""
+for b in /data/adb/magisk/busybox /data/adb/ksu/bin/busybox /data/adb/ap/bin/busybox; do
+  if [ -x "$b" ]; then BB="$b"; break; fi
+done
+if [ -z "$BB" ]; then BB=$(command -v busybox 2>/dev/null); fi
+if [ -z "$BB" ]; then
+  ui_print "! busybox tidak ditemukan, instalasi dibatalkan"
+  exit 1
+fi
+# Tentukan direktori modul (Magisk / KernelSU)
+if [ -d /data/adb/modules ]; then
+  MODBASE=/data/adb/modules
+elif [ -d /data/adb/ksu/modules ]; then
+  MODBASE=/data/adb/ksu/modules
+else
+  ui_print "! Direktori modul tidak ditemukan (Magisk/KernelSU?)"
+  exit 1
+fi
+MODPATH="$MODBASE/$MODID"
+ui_print "- Menginstal ke $MODPATH"
+rm -rf "$MODPATH"
+mkdir -p "$MODPATH"
+# Ekstrak semua file kecuali META-INF
+"$BB" unzip -o "$ZIPFILE" -x "META-INF/*" -d "$MODPATH" >/dev/null 2>&1
+if [ ! -f "$MODPATH/module.prop" ]; then
+  ui_print "! Ekstrak gagal"
+  exit 1
+fi
+# Hak eksekusi skrip
+chmod 755 "$MODPATH/customize.sh" "$MODPATH/service.sh" "$MODPATH/action.sh" "$MODPATH/uninstall.sh" 2>/dev/null
+chmod 755 "$MODPATH/scripts/tune.sh" 2>/dev/null
+chmod 755 "$MODPATH/webroot/cgi-bin/api.sh" 2>/dev/null
+# Jalankan customize.sh (deteksi perangkat + persiapan data).
+# Di-source dalam subshell supaya ui_print dan MODPATH tersedia,
+# dan bila customize.sh keluar lebih awal installer tidak ikut mati.
+export MODPATH ZIPFILE
+( . "$MODPATH/customize.sh" )
+ui_print "- Instalasi selesai, reboot HP kamu"
+exit 0

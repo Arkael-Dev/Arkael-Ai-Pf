@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arkael Gaming AI</title>
+<style>
+  :root {
+    --bg: #0d0b14;
+    --card: #17131f;
+    --border: #2a2338;
+    --text: #ece7f5;
+    --muted: #a89ec0;
+    --accent: #8b5cf6;
+    --accent-soft: #c4b5fd;
+    --ok: #34d399;
+    --err: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 16px;
+  }
+  .header { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .header img { width: 56px; height: 56px; border-radius: 14px; }
+  .header h1 { font-size: 20px; line-height: 1.2; }
+  .header p { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; margin-bottom: 10px; color: var(--accent-soft); }
+  .row {
+    display: flex; justify-content: space-between; gap: 12px;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .row:last-child { border-bottom: none; }
+  .row span:first-child { color: var(--muted); }
+  .row span:last-child { text-align: right; word-break: break-word; }
+  input[type="password"] {
+    width: 100%; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); font-size: 14px;
+  }
+  .btn {
+    background: var(--accent); color: #fff; border: none;
+    padding: 12px 16px; border-radius: 12px; font-weight: 600;
+    font-size: 14px; cursor: pointer; width: 100%; margin-top: 10px;
+  }
+  .btn:active { opacity: .85; }
+  .btn.secondary { background: #2a2338; color: var(--text); }
+  .modes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .mode-btn {
+    padding: 12px 6px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--text); font-weight: 600;
+    font-size: 14px; cursor: pointer;
+  }
+  .mode-btn.active { border-color: var(--accent); background: rgba(139, 92, 246, .18); color: var(--accent-soft); }
+  .msg { margin-top: 10px; font-size: 13px; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--err); }
+  .note { color: var(--muted); font-size: 12px; margin-top: 10px; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <img src="logo.png" alt="Arkael AI">
+    <div>
+      <h1>Arkael Gaming AI</h1>
+      <p>Tuning gaming otomatis dengan AI Gemini</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Status</h2>
+    <div id="status">Memuat...</div>
+  </div>
+
+  <div class="card">
+    <h2>Token Gemini</h2>
+    <input type="password" id="token" placeholder="Tempel token Gemini (AIza...)" autocomplete="off">
+    <button class="btn" id="saveToken">Simpan Token</button>
+    <div class="msg" id="tokenMsg"></div>
+    <p class="note">Token hanya tersimpan di HP kamu (/data/adb/arkael_gaming/gemini_key) dan hanya dikirim ke API Gemini Google. Token gratis bisa dibuat di Google AI Studio.</p>
+  </div>
+
+  <div class="card">
+    <h2>Mode Gaming</h2>
+    <div class="modes">
+      <button class="mode-btn" data-mode="hemat">Hemat</button>
+      <button class="mode-btn" data-mode="seimbang">Seimbang</button>
+      <button class="mode-btn" data-mode="performa">Performa</button>
+    </div>
+    <button class="btn secondary" id="tuneNow">Terapkan Sekarang</button>
+    <div class="msg" id="modeMsg"></div>
+    <p class="note">Tanpa token, modul memakai profil bawaan sesuai RAM dan mode. Dengan token, Gemini yang menyusun profil sesuai spek HP kamu.</p>
+  </div>
+
+<script>
+var API = 'http://127.0.0.1:8765/cgi-bin/api.sh';
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+function row(k, v) {
+  return '<div class="row"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>';
+}
+function renderStatus(d) {
+  var h = '';
+  h += row('Perangkat', d.device || '-');
+  h += row('Chipset', d.soc || '-');
+  h += row('RAM', (d.ram_gb != null ? d.ram_gb + ' GB' : '-'));
+  h += row('Android', d.android || '-');
+  h += row('Mode aktif', d.mode || '-');
+  h += row('Profil', d.source === 'gemini' ? 'Gemini AI' : 'Bawaan');
+  h += row('Token Gemini', d.token_set ? 'Tersimpan' : 'Belum diisi');
+  h += row('Tuning terakhir', d.last_tune || '-');
+  if (d.applied) {
+    var keys = Object.keys(d.applied);
+    if (keys.length) {
+      h += row('Diterapkan', keys.map(function(k) { return k + '=' + d.applied[k]; }).join(', '));
+    }
+  }
+  document.getElementById('status').innerHTML = h;
+  document.querySelectorAll('.mode-btn').forEach(function(b) {
+    b.classList.toggle('active', b.getAttribute('data-mode') === d.mode);
+  });
+}
+function loadStatus() {
+  fetch(API + '?action=status').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
+    fetch('status.json').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
+      document.getElementById('status').textContent = 'Server lokal belum jalan. Reboot HP atau jalankan ulang modul.';
+    });
+  });
+}
+document.getElementById('saveToken').addEventListener('click', function() {
+  var t = document.getElementById('token').value.trim();
+  var m = document.getElementById('tokenMsg');
+  if (t.length < 10) { m.textContent = 'Token terlalu pendek.'; m.className = 'msg err'; return; }
+  fetch(API + '?action=save-token', { method: 'POST', body: t }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.ok) {
+      m.textContent = 'Token tersimpan di HP kamu.'; m.className = 'msg ok';
+      document.getElementById('token').value = '';
+      loadStatus();
+    } else {
+      m.textContent = 'Gagal: ' + (d.error || 'tidak diketahui'); m.className = 'msg err';
+    }
+  }).catch(function() {
+    m.textContent = 'Server lokal tidak merespons.'; m.className = 'msg err';
+  });
+});
+document.querySelectorAll('.mode-btn').forEach(function(b) {
+  b.addEventListener('click', function() {
+    var mode = b.getAttribute('data-mode');
+    var m = document.getElementById('modeMsg');
+    fetch(API + '?action=set-mode', { method: 'POST', body: mode }).then(function(r) { return r.json(); }).then(function(d) {
+      if (d.ok) {
+        m.textContent = 'Mode ' + mode + ' dipilih, tuning berjalan...'; m.className = 'msg ok';
+        setTimeout(loadStatus, 3000);
+      } else {
+        m.textContent = 'Gagal: ' + (d.error || 'tidak diketahui'); m.className = 'msg err';
+      }
+    }).catch(function() {
+      m.textContent = 'Server lokal tidak merespons. Coba tombol Action di Magisk.'; m.className = 'msg err';
+    });
+  });
+});
+document.getElementById('tuneNow').addEventListener('click', function() {
+  var m = document.getElementById('modeMsg');
+  fetch(API + '?action=tune-now', { method: 'POST' }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.ok) {
+      m.textContent = 'Tuning berjalan, tunggu beberapa detik...'; m.className = 'msg ok';
+      setTimeout(loadStatus, 5000);
+    } else {
+      m.textContent = 'Gagal: ' + (d.error || 'tidak diketahui'); m.className = 'msg err';
+    }
+  }).catch(function() {
+    m.textContent = 'Server lokal tidak merespons. Coba tombol Action di Magisk.'; m.className = 'msg err';
+  });
+});
+loadStatus();
+</script>
+</body>
+</html>

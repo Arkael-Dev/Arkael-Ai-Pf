@@ -1,0 +1,397 @@
+#!/sbin/sh
+# Arkael Gaming AI — tuning engine
+# Dipanggil oleh service.sh (boot), action.sh, dan CGI (WebUI).
+# Profil disimpan per mode di /data/adb/arkael_gaming/profile_<mode>.
+# Sumber profil: gemini (bila token ada) atau default (profil bawaan).
+#
+# KEAMANAN: output Gemini TIDAK pernah dieksekusi. Hanya baris KEY=VALUE
+# yang lolos allowlist + rentang nilai yang diterapkan, dan hanya ke path
+# sysfs/proc yang benar-benar ada di perangkat.
+DATA_DIR=${DATA_DIR:-/data/adb/arkael_gaming}
+MODDIR=${MODDIR:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}
+SYSFS_ROOT=${SYSFS_ROOT:-}
+LOG="$DATA_DIR/tune.log"
+MODE_FILE="$DATA_DIR/mode"
+KEY_FILE="$DATA_DIR/gemini_key"
+DEVICE_JSON="$DATA_DIR/device.json"
+WEBROOT="$MODDIR/webroot"
+APPLIED=""
+GOVS=""; CPU_MIN=0; CPU_MAX=0; GPU_MAX=0; RAM_GB=0; SOC="unknown"; MODEL="unknown"; ANDROID="unknown"; CORES=0; GPU="unknown"
+
+log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$LOG" 2>/dev/null; }
+now_iso() { date '+%Y-%m-%d %H:%M:%S'; }
+
+json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+
+# Ambil nilai dari device.json (string atau angka, tanpa kutip)
+jget() {
+  sed -n "s/.*\"$2\": *\"*\([^\",}]*\)\"*.*/\1/p" "$1" 2>/dev/null | head -1
+}
+
+get_mode() {
+  if [ -f "$MODE_FILE" ]; then
+    m=$(tr -d ' \n\r\t' < "$MODE_FILE" 2>/dev/null)
+    case "$m" in performa|seimbang|hemat) echo "$m"; return 0;; esac
+  fi
+  echo "seimbang"
+}
+
+load_specs() {
+  MODEL="unknown"; SOC="unknown"; RAM_GB=0; ANDROID="unknown"
+  GOVS=""; CPU_MIN=0; CPU_MAX=0; GPU_MAX=0; CORES=0; GPU="unknown"
+  if [ -f "$DEVICE_JSON" ]; then
+    MODEL=$(jget "$DEVICE_JSON" model)
+    SOC=$(jget "$DEVICE_JSON" soc)
+    RAM_GB=$(jget "$DEVICE_JSON" ram_gb)
+    ANDROID=$(jget "$DEVICE_JSON" android)
+    GOVS=$(jget "$DEVICE_JSON" governors)
+    CPU_MIN=$(jget "$DEVICE_JSON" cpu_min_freq)
+    CPU_MAX=$(jget "$DEVICE_JSON" cpu_max_freq)
+    GPU=$(jget "$DEVICE_JSON" gpu)
+    CORES=$(jget "$DEVICE_JSON" cores)
+  fi
+  [ -z "$MODEL" ] && MODEL="unknown"
+  [ -z "$SOC" ] && SOC="unknown"
+  [ -z "$ANDROID" ] && ANDROID="unknown"
+  [ -z "$GPU" ] && GPU="unknown"
+  # Sanitasi angka (bila device.json rusak/aneh)
+  case "$RAM_GB" in *[!0-9]*|"") RAM_GB=0;; esac
+  case "$CPU_MIN" in *[!0-9]*|"") CPU_MIN=0;; esac
+  case "$CPU_MAX" in *[!0-9]*|"") CPU_MAX=0;; esac
+  case "$CORES" in *[!0-9]*|"") CORES=0;; esac
+  # Fallback live bila device.json tidak ada / tidak lengkap
+  if [ "$RAM_GB" = "0" ]; then
+    MEM_KB=$(grep MemTotal /proc/meminfo 2>/dev/null | awk '{print $2}')
+    case "$MEM_KB" in *[!0-9]*|"") ;; *) RAM_GB=$((MEM_KB / 1024 / 1024));; esac
+  fi
+  if [ -z "$GOVS" ]; then
+    for p in ${SYSFS_ROOT}/sys/devices/system/cpu/cpufreq/policy*; do
+      [ -f "$p/scaling_available_governors" ] && { GOVS=$(cat "$p/scaling_available_governors"); break; }
+    done
+  fi
+  if [ "$CPU_MAX" = "0" ]; then
+    CPU_MAX=$(cat ${SYSFS_ROOT}/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq 2>/dev/null)
+    case "$CPU_MAX" in *[!0-9]*|"") CPU_MAX=0;; esac
+  fi
+  if [ "$CPU_MIN" = "0" ]; then
+    CPU_MIN=$(cat ${SYSFS_ROOT}/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_min_freq 2>/dev/null)
+    case "$CPU_MIN" in *[!0-9]*|"") CPU_MIN=0;; esac
+  fi
+  if [ "$CORES" = "0" ]; then
+    CORES=$(ls -d ${SYSFS_ROOT}/sys/devices/system/cpu/cpu[0-9]* 2>/dev/null | wc -l)
+    case "$CORES" in *[!0-9]*|"") CORES=0;; esac
+  fi
+  # Batas frekuensi GPU dari available_frequencies (nilai tertinggi)
+  af=$(find_gpu_file available_frequencies)
+  if [ -n "$af" ]; then
+    GPU_MAX=$(tr ' ' '\n' < "$af" 2>/dev/null | sort -n | tail -1)
+    case "$GPU_MAX" in *[!0-9]*|"") GPU_MAX=0;; esac
+  fi
+}
+
+# Tulis ke satu file sysfs/proc hanya bila file-nya ada
+w() {
+  if [ -f "$1" ]; then
+    echo "$2" > "$1" 2>/dev/null && return 0
+  fi
+  return 1
+}
+
+# Cari file GPU (kgsl/Adreno atau Mali) — kembalikan path pertama yang ada
+find_gpu_file() {
+  for d in ${SYSFS_ROOT}/sys/class/kgsl/kgsl-3d0/devfreq \
+           ${SYSFS_ROOT}/sys/devices/platform/*.gpu/devfreq \
+           ${SYSFS_ROOT}/sys/devices/platform/soc/*.gpu/devfreq \
+           ${SYSFS_ROOT}/sys/devices/platform/*mali*/devfreq; do
+    [ -f "$d/$1" ] && { echo "$d/$1"; return 0; }
+  done
+  return 1
+}
+
+pick_governor() {
+  # $1 = daftar prioritas dipisah spasi; kembalikan yang pertama tersedia
+  for g in $1; do
+    case " $GOVS " in *" $g "*) echo "$g"; return 0;; esac
+  done
+  return 1
+}
+
+# Profil bawaan (tanpa token): tier RAM + penyesuaian mode
+default_profile() {
+  # $1 = file output
+  case "$MODE" in
+    performa) PREF="performance schedutil interactive ondemand" ;;
+    hemat) PREF="powersave schedutil conservative ondemand" ;;
+    *) PREF="schedutil interactive ondemand performance" ;;
+  esac
+  GOV=$(pick_governor "$PREF")
+  MAXF=0; MINF=0
+  if [ -n "$CPU_MAX" ] && [ "$CPU_MAX" -gt 0 ]; then
+    case "$MODE" in
+      performa) MAXF=$CPU_MAX; MINF=$((CPU_MAX / 2)) ;;
+      hemat) MAXF=$((CPU_MAX * 70 / 100)); MINF=$CPU_MIN ;;
+      *) MAXF=$((CPU_MAX * 90 / 100)); MINF=$((CPU_MAX / 4)) ;;
+    esac
+    [ "$MINF" -lt "$CPU_MIN" ] && MINF=$CPU_MIN
+    [ "$MINF" -gt "$MAXF" ] && MINF=$MAXF
+  fi
+  if [ "$RAM_GB" -le 4 ]; then SW=60; DR=20; RA=1024;
+  elif [ "$RAM_GB" -le 8 ]; then SW=40; DR=15; RA=2048;
+  else SW=20; DR=10; RA=4096; fi
+  {
+    [ -n "$GOV" ] && echo "cpu_governor=$GOV"
+    [ "$MAXF" -gt 0 ] && echo "cpu_max_freq=$MAXF"
+    [ "$MINF" -gt 0 ] && echo "cpu_min_freq=$MINF"
+    echo "swappiness=$SW"
+    echo "dirty_ratio=$DR"
+    echo "read_ahead_kb=$RA"
+  } > "$1"
+}
+
+# Ambil field "text" dari JSON mentah Gemini -> teks polos
+extract_text() {
+  # $1 = file JSON mentah, $2 = file teks keluar
+  grep -o '"text": "[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/^"text": "//; s/"$//' > "$2.raw"
+  sed -e 's/\\n/\n/g' -e 's/\\"/"/g' -e 's/\\\\/\\/g' "$2.raw" > "$2" 2>/dev/null
+  rm -f "$2.raw"
+  [ -s "$2" ]
+}
+
+# Validasi balasan Gemini -> hanya baris KEY=VALUE yang lolos allowlist
+# dan rentang nilai yang ditulis ke file profil. TIDAK ada eval di sini.
+parse_profile() {
+  # $1 = file teks balasan, $2 = file profil keluar
+  [ -f "$1" ] || return 1
+  : > "$2"
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+    [ -z "$line" ] && continue
+    case "$line" in
+      '```'*) continue ;;
+      *'='*) ;;
+      *) continue ;;
+    esac
+    k=${line%%=*}
+    v=${line#*=}
+    [ -z "$k" ] || [ -z "$v" ] && continue
+    case "$k" in
+      cpu_governor|cpu_max_freq|cpu_min_freq|gpu_governor|gpu_max_freq|swappiness|dirty_ratio|read_ahead_kb) ;;
+      *) continue ;;
+    esac
+    case "$k" in
+      cpu_governor|gpu_governor)
+        case "$v" in *[!a-z0-9_-]*) continue ;; esac
+        # cpu_governor harus ada di daftar perangkat (bila daftar diketahui)
+        if [ "$k" = "cpu_governor" ] && [ -n "$GOVS" ]; then
+          case " $GOVS " in *" $v "*) ;; *) continue ;; esac
+        fi
+        ;;
+      *)
+        case "$v" in *[!0-9]*) continue ;; esac
+        case "$k" in
+          swappiness|dirty_ratio)
+            [ "$v" -gt 100 ] && continue
+            ;;
+          read_ahead_kb)
+            [ "$v" -lt 128 ] || [ "$v" -gt 4096 ] && continue
+            ;;
+          cpu_max_freq|cpu_min_freq)
+            if [ -n "$CPU_MIN" ] && [ "$CPU_MIN" -gt 0 ] && [ -n "$CPU_MAX" ] && [ "$CPU_MAX" -gt 0 ]; then
+              [ "$v" -lt "$CPU_MIN" ] || [ "$v" -gt "$CPU_MAX" ] && continue
+            fi
+            ;;
+          gpu_max_freq)
+            if [ -n "$GPU_MAX" ] && [ "$GPU_MAX" -gt 0 ]; then
+              [ "$v" -gt "$GPU_MAX" ] && continue
+            fi
+            ;;
+        esac
+        ;;
+    esac
+    echo "$k=$v" >> "$2"
+  done < "$1"
+  return 0
+}
+
+# Panggil Gemini API (token dari file, tidak pernah di-log)
+gemini_call() {
+  # $1 = mode, $2 = file teks keluar. Return 0 bila dapat teks balasan.
+  [ -f "$KEY_FILE" ] || return 1
+  KEY=$(tr -d ' \n\r\t' < "$KEY_FILE" 2>/dev/null)
+  [ -z "$KEY" ] && return 1
+  PROMPT="Kamu adalah tuner gaming Android. Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU, mode $MODE. Buat profil tuning gaming. Balas HANYA baris KEY=VALUE, tanpa markdown, tanpa penjelasan, tanpa teks lain. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
+  ESC=$(printf '%s' "$PROMPT" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  BODY="{\"contents\":[{\"parts\":[{\"text\":\"$ESC\"}]}]}"
+  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
+  if command -v curl >/dev/null 2>&1; then
+    curl -sS --max-time 30 -H "x-goog-api-key: $KEY" -H "Content-Type: application/json" -d "$BODY" "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent" -o "$RESP" 2>/dev/null || { rm -f "$RESP"; return 1; }
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --timeout=30 --header="x-goog-api-key: $KEY" --header="Content-Type: application/json" --post-data="$BODY" -O "$RESP" "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent" 2>/dev/null || { rm -f "$RESP"; return 1; }
+  else
+    rm -f "$RESP"; return 1
+  fi
+  if ! grep -q '"text"' "$RESP" 2>/dev/null; then rm -f "$RESP"; return 1; fi
+  extract_text "$RESP" "$2"
+  rm -f "$RESP"
+}
+
+apply_cpu_freq() {
+  # $1 = max|min, $2 = nilai. Return 0 bila minimal satu policy berhasil.
+  local ok=1
+  for p in ${SYSFS_ROOT}/sys/devices/system/cpu/cpufreq/policy*; do
+    [ -d "$p" ] || continue
+    if [ "$1" = "max" ]; then f="$p/scaling_max_freq"; else f="$p/scaling_min_freq"; fi
+    if w "$f" "$2"; then ok=0; fi
+  done
+  return $ok
+}
+
+apply_cpu_gov() {
+  # $1 = governor; hanya bila ada di daftar tersedia perangkat
+  case " $GOVS " in *" $1 "*) ;; *) return 1;; esac
+  local ok=1
+  for p in ${SYSFS_ROOT}/sys/devices/system/cpu/cpufreq/policy*; do
+    [ -d "$p" ] || continue
+    if w "$p/scaling_governor" "$1"; then ok=0; fi
+  done
+  return $ok
+}
+
+apply_gpu() {
+  # $1 = gov|maxfreq, $2 = nilai
+  local f ok=1
+  if [ "$1" = "gov" ]; then
+    f=$(find_gpu_file governor) || return 1
+    ag=$(find_gpu_file available_governors)
+    if [ -n "$ag" ]; then
+      case " $(cat "$ag" 2>/dev/null) " in *" $2 "*) ;; *) return 1;; esac
+    fi
+    w "$f" "$2" && ok=0
+  else
+    f=$(find_gpu_file max_freq) || return 1
+    if [ -n "$GPU_MAX" ] && [ "$GPU_MAX" -gt 0 ] && [ "$2" -gt "$GPU_MAX" ]; then
+      w "$f" "$GPU_MAX" && ok=0
+    else
+      w "$f" "$2" && ok=0
+    fi
+  fi
+  return $ok
+}
+
+apply_readahead() {
+  # $1 = nilai KB; terapkan ke semua block device yang ada
+  local ok=1
+  for b in ${SYSFS_ROOT}/sys/block/mmcblk0 ${SYSFS_ROOT}/sys/block/sda ${SYSFS_ROOT}/sys/block/nvme0n1; do
+    [ -f "$b/queue/read_ahead_kb" ] && { w "$b/queue/read_ahead_kb" "$1" && ok=0; }
+  done
+  return $ok
+}
+
+# Terapkan file profil (urutan tetap: max, min, governor, gpu, vm)
+apply_profile() {
+  # $1 = file profil
+  APPLIED=""
+  APPLIED_MAX=0
+  for k in cpu_max_freq cpu_min_freq cpu_governor gpu_governor gpu_max_freq swappiness dirty_ratio read_ahead_kb; do
+    v=$(grep "^$k=" "$1" 2>/dev/null | tail -1 | cut -d= -f2-)
+    [ -z "$v" ] && continue
+    case "$k" in
+      cpu_max_freq)
+        [ -n "$CPU_MAX" ] && [ "$CPU_MAX" -gt 0 ] && [ "$v" -gt "$CPU_MAX" ] && v=$CPU_MAX
+        [ -n "$CPU_MIN" ] && [ "$CPU_MIN" -gt 0 ] && [ "$v" -lt "$CPU_MIN" ] && v=$CPU_MIN
+        if apply_cpu_freq max "$v"; then APPLIED="$APPLIED $k=$v"; APPLIED_MAX=$v; fi
+        ;;
+      cpu_min_freq)
+        [ -n "$CPU_MAX" ] && [ "$CPU_MAX" -gt 0 ] && [ "$v" -gt "$CPU_MAX" ] && v=$CPU_MAX
+        [ -n "$CPU_MIN" ] && [ "$CPU_MIN" -gt 0 ] && [ "$v" -lt "$CPU_MIN" ] && v=$CPU_MIN
+        [ "$APPLIED_MAX" -gt 0 ] && [ "$v" -gt "$APPLIED_MAX" ] && v=$APPLIED_MAX
+        if apply_cpu_freq min "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+      cpu_governor)
+        if apply_cpu_gov "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+      gpu_governor)
+        if apply_gpu gov "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+      gpu_max_freq)
+        if apply_gpu maxfreq "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+      swappiness)
+        if w "${SYSFS_ROOT}/proc/sys/vm/swappiness" "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+      dirty_ratio)
+        if w "${SYSFS_ROOT}/proc/sys/vm/dirty_ratio" "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+      read_ahead_kb)
+        if apply_readahead "$v"; then APPLIED="$APPLIED $k=$v"; fi
+        ;;
+    esac
+  done
+  APPLIED=$(echo "$APPLIED" | sed 's/^ *//')
+}
+
+write_status() {
+  # $1 = mode, $2 = source (gemini/default)
+  mkdir -p "$WEBROOT" 2>/dev/null
+  local applied_json="" first=1
+  for kv in $APPLIED; do
+    k=${kv%%=*}; v=${kv#*=}
+    if [ $first -eq 1 ]; then first=0; else applied_json="$applied_json, "; fi
+    applied_json="$applied_json\"$k\": \"$v\""
+  done
+  local token_set=false
+  [ -s "$KEY_FILE" ] && token_set=true
+  {
+    echo "{"
+    echo "  \"device\": \"$(json_escape "$MODEL")\","
+    echo "  \"soc\": \"$(json_escape "$SOC")\","
+    echo "  \"ram_gb\": ${RAM_GB:-0},"
+    echo "  \"android\": \"$(json_escape "$ANDROID")\","
+    echo "  \"mode\": \"$1\","
+    echo "  \"source\": \"$2\","
+    echo "  \"last_tune\": \"$(now_iso)\","
+    echo "  \"token_set\": $token_set,"
+    echo "  \"applied\": { $applied_json }"
+    echo "}"
+  } > "$WEBROOT/status.json" 2>/dev/null || log "status.json gagal ditulis"
+}
+
+main() {
+  local FORCE=${1:-}
+  mkdir -p "$DATA_DIR"
+  MODE=$(get_mode)
+  load_specs
+  PROFILE="$DATA_DIR/profile_$MODE"
+  SOURCE="default"
+  if [ "$FORCE" = "force" ] || [ ! -f "$PROFILE" ]; then
+    # Buat profil baru: Gemini dulu bila token ada, kalau gagal pakai bawaan
+    if [ -s "$KEY_FILE" ] && gemini_call "$MODE" "$DATA_DIR/gemini_raw.txt"; then
+      if parse_profile "$DATA_DIR/gemini_raw.txt" "$DATA_DIR/profile_new" && [ -s "$DATA_DIR/profile_new" ]; then
+        mv "$DATA_DIR/profile_new" "$PROFILE"
+        SOURCE="gemini"
+      else
+        default_profile "$PROFILE"
+        SOURCE="default"
+      fi
+      rm -f "$DATA_DIR/gemini_raw.txt"
+    else
+      default_profile "$PROFILE"
+      SOURCE="default"
+    fi
+    echo "$SOURCE" > "$PROFILE.source"
+  else
+    # Pakai profil tersimpan; sumbernya dibaca dari file .source
+    if [ -f "$PROFILE.source" ]; then
+      SOURCE=$(tr -d ' \n\r\t' < "$PROFILE.source" 2>/dev/null)
+      [ "$SOURCE" != "gemini" ] && SOURCE="default"
+    fi
+  fi
+  apply_profile "$PROFILE"
+  write_status "$MODE" "$SOURCE"
+  log "tune mode=$MODE source=$SOURCE applied:$APPLIED"
+}
+
+# Jalankan main hanya bila dieksekusi langsung, bukan saat di-source (untuk tes)
+case "$0" in
+  *tune.sh) main "$@" ;;
+esac

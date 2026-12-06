@@ -1,0 +1,8 @@
+#!/sbin/sh
+# Arkael Gaming AI — action.sh (tombol Action di Magisk / KernelSU)
+# Jalankan tuning ulang sekarang (pakai Gemini bila token tersedia).
+MODDIR=${MODDIR:-${0%/*}}
+ui_print() { echo "$1"; }
+ui_print "Arkael Gaming AI: tuning ulang..."
+"$MODDIR/scripts/tune.sh" force
+ui_print "Selesai. Log: /data/adb/arkael_gaming/tune.log"
