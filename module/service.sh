@@ -1,4 +1,4 @@
-#!/sbin/sh
+#!/system/bin/sh
 # Arkael Gaming AI — service.sh (jalan saat boot, late_start)
 # Terapkan profil tuning terakhir, lalu jalankan server WebUI lokal.
 MODDIR=${MODDIR:-${0%/*}}

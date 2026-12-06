@@ -1,4 +1,4 @@
-#!/sbin/sh
+#!/system/bin/sh
 # Arkael Gaming AI — action.sh (tombol Action di Magisk / KernelSU)
 # Jalankan tuning ulang sekarang (pakai Gemini bila token tersedia).
 MODDIR=${MODDIR:-${0%/*}}

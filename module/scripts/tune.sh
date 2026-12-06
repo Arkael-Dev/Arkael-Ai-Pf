@@ -1,4 +1,4 @@
-#!/sbin/sh
+#!/system/bin/sh
 # Arkael Gaming AI — tuning engine
 # Dipanggil oleh service.sh (boot), action.sh, dan CGI (WebUI).
 # Profil disimpan per mode di /data/adb/arkael_gaming/profile_<mode>.

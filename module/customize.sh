@@ -1,4 +1,4 @@
-#!/sbin/sh
+#!/system/bin/sh
 # Arkael Gaming AI — customize.sh (jalan saat instalasi)
 # Deteksi perangkat dan siapkan direktori data.
 # Di-source oleh update-binary; MODPATH dan ui_print sudah tersedia.

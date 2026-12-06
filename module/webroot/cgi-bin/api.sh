@@ -1,4 +1,4 @@
-#!/sbin/sh
+#!/system/bin/sh
 # Arkael Gaming AI — CGI backend untuk WebUI (busybox httpd)
 # Dijalankan oleh busybox httpd (file +x di bawah webroot dianggap CGI).
 # Endpoint: ?action=status | save-token | set-mode | tune-now

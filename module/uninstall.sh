@@ -1,4 +1,4 @@
-#!/sbin/sh
+#!/system/bin/sh
 # Arkael Gaming AI — uninstall.sh (jalan saat modul dihapus)
 # Matikan server WebUI dan hapus data modul.
 # Catatan: tweak sysfs tidak bertahan setelah reboot bila modul sudah dihapus.
