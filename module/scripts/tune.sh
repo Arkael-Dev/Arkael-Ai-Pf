@@ -223,14 +223,30 @@ gemini_call() {
   ESC=$(printf '%s' "$PROMPT" | sed 's/\\/\\\\/g; s/"/\\"/g')
   BODY="{\"contents\":[{\"parts\":[{\"text\":\"$ESC\"}]}]}"
   RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
-  if command -v curl >/dev/null 2>&1; then
-    curl -sS --max-time 30 -H "x-goog-api-key: $KEY" -H "Content-Type: application/json" -d "$BODY" "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent" -o "$RESP" 2>/dev/null || { rm -f "$RESP"; return 1; }
-  elif command -v wget >/dev/null 2>&1; then
-    wget -q --timeout=30 --header="x-goog-api-key: $KEY" --header="Content-Type: application/json" --post-data="$BODY" -O "$RESP" "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent" 2>/dev/null || { rm -f "$RESP"; return 1; }
-  else
-    rm -f "$RESP"; return 1
+  # Model Gemini lama (2.0) sudah dimatikan Google. Coba berurutan sampai ada yang membalas.
+  # Bisa dipaksa lewat file: echo nama-model > /data/adb/arkael_gaming/gemini_model
+  MODELS="gemini-3.8-flash gemini-3.6-flash gemini-3.5-flash-lite gemini-2.5-flash"
+  if [ -s "$DATA_DIR/gemini_model" ]; then
+    CM=$(tr -d ' \n\r\t' < "$DATA_DIR/gemini_model" 2>/dev/null)
+    case "$CM" in ""|*[!A-Za-z0-9._-]*) ;; *) MODELS="$CM $MODELS" ;; esac
   fi
-  if ! grep -q '"text"' "$RESP" 2>/dev/null; then rm -f "$RESP"; return 1; fi
+  GOT=1
+  for M in $MODELS; do
+    URL="https://generativelanguage.googleapis.com/v1beta/models/$M:generateContent"
+    : > "$RESP"
+    if command -v curl >/dev/null 2>&1; then
+      curl -sS --max-time 30 -H "x-goog-api-key: $KEY" -H "Content-Type: application/json" -d "$BODY" "$URL" -o "$RESP" 2>/dev/null
+    elif command -v wget >/dev/null 2>&1; then
+      wget -q --timeout=30 --header="x-goog-api-key: $KEY" --header="Content-Type: application/json" --post-data="$BODY" -O "$RESP" "$URL" 2>/dev/null
+    else
+      break
+    fi
+    if grep -q '"text"' "$RESP" 2>/dev/null; then GOT=0; log "gemini ok model=$M"; break; fi
+    # Catat alasan gagal (kode error saja, token tidak pernah ikut tercatat)
+    ERR=$(grep -o '"message": "[^"]*"' "$RESP" 2>/dev/null | head -1 | cut -c1-160)
+    log "gemini gagal model=$M ${ERR}"
+  done
+  if [ $GOT -ne 0 ]; then rm -f "$RESP"; return 1; fi
   extract_text "$RESP" "$2"
   rm -f "$RESP"
 }

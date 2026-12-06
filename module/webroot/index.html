@@ -172,7 +172,7 @@
       <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
       Token Gemini
     </h2>
-    <input type="password" id="token" placeholder="Tempel token Gemini (AIza...)" autocomplete="off">
+    <input type="password" id="token" placeholder="Tempel token Gemini (AIza... / AQ....)" autocomplete="off">
     <button class="btn" id="saveToken">
       <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Simpan Token
     </button>
@@ -206,7 +206,7 @@
     <p class="note">Tanpa token, modul memakai profil bawaan sesuai RAM dan mode. Dengan token, Gemini yang menyusun profil sesuai spek HP kamu.</p>
   </div>
 
-  <footer>Arkael Gaming AI &middot; v1.0.2</footer>
+  <footer>Arkael Gaming AI &middot; v1.0.3</footer>
 </div>
 
 <script>
@@ -266,9 +266,10 @@ document.getElementById('saveToken').addEventListener('click', function() {
   if (t.length < 10) { say('tokenMsg', 'Token terlalu pendek.', false); return; }
   fetch(API + '?action=save-token', { method: 'POST', body: t }).then(function(r) { return r.json(); }).then(function(d) {
     if (d.ok) {
-      say('tokenMsg', 'Token tersimpan di HP kamu.', true);
+      say('tokenMsg', 'Token tersimpan. Gemini menyusun profil, tunggu beberapa detik...', true);
       document.getElementById('token').value = '';
       loadStatus();
+      setTimeout(loadStatus, 8000);
     } else {
       say('tokenMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
     }

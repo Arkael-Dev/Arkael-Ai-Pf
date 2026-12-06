@@ -46,7 +46,7 @@ case "$ACTION" in
     fi
     ;;
   save-token)
-    # Token Gemini: 10-200 karakter, huruf/angka/_/- saja, tanpa baris baru
+    # Token Gemini: 10-200 karakter, huruf/angka/_/-/. saja, tanpa baris baru
     # Tolak body multi-baris (newline/CR di tengah) sebelum stripping.
     NL_CHECK=$(printf '%s' "$BODY" | tr -d '\n\r')
     if [ "$NL_CHECK" != "$BODY" ]; then
@@ -54,7 +54,7 @@ case "$ACTION" in
     else
       TOKEN=$(printf '%s' "$BODY" | tr -d ' \t')
       case "$TOKEN" in
-        *[!A-Za-z0-9_-]*) respond '{"ok": false, "error": "token tidak valid"}' ;;
+        *[!A-Za-z0-9._-]*) respond '{"ok": false, "error": "token tidak valid"}' ;;
         *)
           if [ ${#TOKEN} -lt 10 ] || [ ${#TOKEN} -gt 200 ]; then
             respond '{"ok": false, "error": "panjang token tidak valid"}'
@@ -62,6 +62,8 @@ case "$ACTION" in
             mkdir -p "$DATA_DIR"
             printf '%s' "$TOKEN" > "$DATA_DIR/gemini_key"
             chmod 600 "$DATA_DIR/gemini_key"
+            # Langsung buat profil dari Gemini dengan token baru (latar belakang)
+            nohup "$TUNE" force >> "$DATA_DIR/tune.log" 2>&1 &
             respond '{"ok": true}'
           fi
           ;;
