@@ -15,8 +15,19 @@ sesuai spek HP kamu. Tanpa token pun modul tetap jalan memakai profil bawaan.
   `KEY=VALUE`, terapkan hanya yang lolos validasi. Output AI tidak pernah
   dieksekusi — hanya nilai yang masuk allowlist dan rentang aman yang dipakai.
 - **Tiga mode**: Seimbang (default), Performa, Hemat.
-- **WebUI**: kartu status perangkat, isi token Gemini, pilih mode, dan tombol
-  Terapkan Sekarang. Server lokal hanya di `127.0.0.1:8765`.
+- **Auto Game Mode**: daftarkan game (atau minta AI mendeteksi game yang
+  terpasang). Saat game dibuka, modul pindah ke profil game dan kembali normal
+  saat game ditutup. Tiap game bisa punya profil AI sendiri.
+- **Booster**: saat game dibuka bisa membersihkan cache RAM, menutup aplikasi
+  latar, dan menyalakan Jangan Ganggu (semua bisa dimatikan).
+- **Thermal guard**: bila suhu baterai melewati batas, batas CPU diturunkan
+  bertahap (3 level) lalu dipulihkan setelah dingin. Baterai 15% ke bawah
+  otomatis ke mode Hemat.
+- **Monitor langsung**: baterai, suhu, RAM, beban dan frekuensi CPU, GPU.
+- **Tanya AI**: chat dengan Gemini yang membaca kondisi HP saat kamu bertanya
+  (hanya baca, tidak mengubah apa pun).
+- **WebUI** 4 tab (Beranda, Game, Tanya AI, Setelan). Server lokal hanya di
+  `127.0.0.1:8765`.
 - **Aman**: hanya menulis ke path sysfs/proc yang benar-benar ada di
   perangkat; semua nilai divalidasi dulu.
 
@@ -34,7 +45,7 @@ dikirim ke API Gemini Google (`generativelanguage.googleapis.com`).
 ## Cara kerja AI
 
 Saat tuning (boot pertama, ganti mode, atau tombol Terapkan), bila token
-tersedia modul mengirim spek perangkat + mode ke model `gemini-2.0-flash`
+tersedia modul mengirim spek perangkat + mode ke model Gemini terbaru (dicoba berurutan: `gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`, `gemini-2.5-flash`; bisa dipaksa lewat file `/data/adb/arkael_gaming/gemini_model`)
 dengan instruksi membalas HANYA baris `KEY=VALUE`. Balasan disaring:
 
 - kunci harus ada di allowlist (`cpu_governor`, `cpu_max_freq`,
@@ -82,3 +93,11 @@ Setiap push ke `main` menjalankan workflow GitHub Actions
 menjadi ZIP flashable dan mengunggahnya sebagai artifact. Push tag `v*`
 membuat Release GitHub dengan ZIP terlampir. Jalankan manual lewat
 tombol **Run workflow** di tab Actions bila ada update.
+
+## Privasi fitur Tanya AI
+
+Setiap pertanyaan mengirim ringkasan kondisi HP ke API Gemini Google: model
+dan chipset, baterai, suhu, RAM, CPU, nama package aplikasi yang sedang di
+layar, daftar game, proses teratas, dan beberapa baris log modul. Token tidak
+pernah dikirim sebagai konten dan tidak pernah dicatat di log. Jawaban AI
+hanya ditampilkan, tidak pernah dieksekusi.

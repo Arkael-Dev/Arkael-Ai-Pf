@@ -9,6 +9,7 @@
 # sysfs/proc yang benar-benar ada di perangkat.
 DATA_DIR=${DATA_DIR:-/data/adb/arkael_gaming}
 MODDIR=${MODDIR:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}
+. "$MODDIR/scripts/lib.sh"
 SYSFS_ROOT=${SYSFS_ROOT:-}
 LOG="$DATA_DIR/tune.log"
 MODE_FILE="$DATA_DIR/mode"
@@ -151,7 +152,7 @@ default_profile() {
 # Ambil field "text" dari JSON mentah Gemini -> teks polos
 extract_text() {
   # $1 = file JSON mentah, $2 = file teks keluar
-  grep -o '"text": "[^"]*"' "$1" 2>/dev/null | head -1 | sed 's/^"text": "//; s/"$//' > "$2.raw"
+  grep -oE '"text": "([^"\\]|\\.)*"' "$1" 2>/dev/null | head -1 | sed 's/^"text": "//; s/"$//' > "$2.raw"
   sed -e 's/\\n/\n/g' -e 's/\\"/"/g' -e 's/\\\\/\\/g' "$2.raw" > "$2" 2>/dev/null
   rm -f "$2.raw"
   [ -s "$2" ]
@@ -213,18 +214,16 @@ parse_profile() {
   return 0
 }
 
-# Panggil Gemini API (token dari file, tidak pernah di-log)
-gemini_call() {
-  # $1 = mode, $2 = file teks keluar. Return 0 bila dapat teks balasan.
+# Kirim prompt ke Gemini. Coba beberapa model berurutan (model lama sudah dimatikan Google).
+# $1 = teks prompt, $2 = file untuk JSON balasan mentah. Return 0 bila ada balasan berisi teks.
+# Bisa dipaksa lewat file: echo nama-model > /data/adb/arkael_gaming/gemini_model
+gemini_request() {
   [ -f "$KEY_FILE" ] || return 1
+  local KEY BODY ESC M URL ERR CM GOT MODELS
   KEY=$(tr -d ' \n\r\t' < "$KEY_FILE" 2>/dev/null)
   [ -z "$KEY" ] && return 1
-  PROMPT="Kamu adalah tuner gaming Android. Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU, mode $MODE. Buat profil tuning gaming. Balas HANYA baris KEY=VALUE, tanpa markdown, tanpa penjelasan, tanpa teks lain. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
-  ESC=$(printf '%s' "$PROMPT" | sed 's/\\/\\\\/g; s/"/\\"/g')
+  ESC=$(jesc_ml "$1")
   BODY="{\"contents\":[{\"parts\":[{\"text\":\"$ESC\"}]}]}"
-  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
-  # Model Gemini lama (2.0) sudah dimatikan Google. Coba berurutan sampai ada yang membalas.
-  # Bisa dipaksa lewat file: echo nama-model > /data/adb/arkael_gaming/gemini_model
   MODELS="gemini-3.8-flash gemini-3.6-flash gemini-3.5-flash-lite gemini-2.5-flash"
   if [ -s "$DATA_DIR/gemini_model" ]; then
     CM=$(tr -d ' \n\r\t' < "$DATA_DIR/gemini_model" 2>/dev/null)
@@ -233,22 +232,32 @@ gemini_call() {
   GOT=1
   for M in $MODELS; do
     URL="https://generativelanguage.googleapis.com/v1beta/models/$M:generateContent"
-    : > "$RESP"
+    : > "$2"
     if command -v curl >/dev/null 2>&1; then
-      curl -sS --max-time 30 -H "x-goog-api-key: $KEY" -H "Content-Type: application/json" -d "$BODY" "$URL" -o "$RESP" 2>/dev/null
+      curl -sS --max-time 40 -H "x-goog-api-key: $KEY" -H "Content-Type: application/json" -d "$BODY" "$URL" -o "$2" 2>/dev/null
     elif command -v wget >/dev/null 2>&1; then
-      wget -q --timeout=30 --header="x-goog-api-key: $KEY" --header="Content-Type: application/json" --post-data="$BODY" -O "$RESP" "$URL" 2>/dev/null
+      wget -q --timeout=40 --header="x-goog-api-key: $KEY" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$URL" 2>/dev/null
     else
       break
     fi
-    if grep -q '"text"' "$RESP" 2>/dev/null; then GOT=0; log "gemini ok model=$M"; break; fi
-    # Catat alasan gagal (kode error saja, token tidak pernah ikut tercatat)
-    ERR=$(grep -o '"message": "[^"]*"' "$RESP" 2>/dev/null | head -1 | cut -c1-160)
+    if grep -q '"text"' "$2" 2>/dev/null; then GOT=0; log "gemini ok model=$M"; break; fi
+    # Catat alasan gagal (token tidak pernah ikut tercatat)
+    ERR=$(grep -o '"message": "[^"]*"' "$2" 2>/dev/null | head -1 | cut -c1-160)
     log "gemini gagal model=$M ${ERR}"
   done
-  if [ $GOT -ne 0 ]; then rm -f "$RESP"; return 1; fi
+  return $GOT
+}
+
+# Panggil Gemini untuk profil tuning mode $1; hasil teks polos ke file $2.
+gemini_call() {
+  local PROMPT RESP
+  PROMPT="Kamu adalah tuner gaming Android. Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU, mode $MODE. Buat profil tuning gaming. Balas HANYA baris KEY=VALUE, tanpa markdown, tanpa penjelasan, tanpa teks lain. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
+  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
+  if ! gemini_request "$PROMPT" "$RESP"; then rm -f "$RESP"; return 1; fi
   extract_text "$RESP" "$2"
+  local rc=$?
   rm -f "$RESP"
+  return $rc
 }
 
 apply_cpu_freq() {
@@ -373,11 +382,13 @@ write_status() {
 }
 
 # Notifikasi kecil dengan ikon gamepad monokrom (ikon sistem otomatis diwarnai).
-# Nonaktifkan dengan: touch /data/adb/arkael_gaming/no_notif
-notify() {
-  [ -f "$DATA_DIR/no_notif" ] && return 0
+# Bisa dimatikan dari tab Setelan di WebUI.
+notify_msg() {
+  # $1 = teks notifikasi
+  load_settings
+  [ "$S_NOTIF" = "1" ] || return 0
   command -v cmd >/dev/null 2>&1 || return 0
-  local msg="Mode $1 aktif, profil $2"
+  local msg="$1"
   local icon="$MODDIR/res/ic_gamepad.png"
   (
     # Tunggu sistem siap (maks ~90 detik) supaya notifikasi saat boot tidak gagal
@@ -392,6 +403,127 @@ notify() {
       cmd notification post -t "Arkael Gaming AI" arkael_gaming "$msg" >/dev/null 2>&1
     fi
   ) >/dev/null 2>&1 &
+}
+
+notify() { notify_msg "Mode $1 aktif, profil $2"; }
+
+# Pastikan file profil bawaan untuk mode $1 ada (hemat|seimbang|performa)
+ensure_profile() {
+  local f="$DATA_DIR/profile_$1" old="$MODE"
+  [ -s "$f" ] && return 0
+  MODE=$1
+  default_profile "$f"
+  echo default > "$f.source"
+  MODE=$old
+}
+
+# Profil khusus satu game (AI Gemini bila ada token, kalau gagal profil performa bawaan)
+cmd_game() {
+  local pkg="$1" out RESP SRC note old="$MODE"
+  valid_pkg "$pkg" || { log "game: package tidak valid"; return 1; }
+  mkdir -p "$DATA_DIR"
+  load_specs
+  MODE=performa
+  out="$DATA_DIR/gprofile_$pkg"
+  SRC=default; note=""
+  if [ -s "$KEY_FILE" ]; then
+    local PROMPT="Kamu adalah tuner gaming Android. Game: $pkg (nama package; tebak game apa, genre, dan apakah lebih berat di CPU atau GPU). Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU. Buat profil tuning khusus game ini untuk performa stabil. Baris pertama: JENIS: GPU-berat atau CPU-berat atau seimbang atau ringan, lalu tanda minus dan alasan singkat maksimal 80 karakter tanpa tanda kutip. Baris berikutnya HANYA baris KEY=VALUE, tanpa markdown. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
+    RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
+    if gemini_request "$PROMPT" "$RESP" && extract_text "$RESP" "$RESP.txt" \
+       && parse_profile "$RESP.txt" "$out.new" && [ -s "$out.new" ]; then
+      mv "$out.new" "$out"
+      SRC=gemini
+      note=$(grep -m1 '^JENIS:' "$RESP.txt" | cut -c8- | tr -cd 'A-Za-z0-9 .,()/+_-' | cut -c1-100)
+    fi
+    rm -f "$RESP" "$RESP.txt" "$out.new"
+  fi
+  [ "$SRC" = "default" ] && default_profile "$out"
+  echo "$SRC" > "$out.source"
+  echo "$note" > "$out.note"
+  rm -f "$DATA_DIR/gen_$pkg.run"
+  MODE=$old
+  log "game profil $pkg source=$SRC"
+}
+
+# Minta Gemini memilih mana yang game dari aplikasi terpasang
+cmd_detect() {
+  mkdir -p "$DATA_DIR"
+  : > "$DATA_DIR/detected_games"
+  echo running > "$DATA_DIR/detect.state"
+  if [ ! -s "$KEY_FILE" ]; then echo nokey > "$DATA_DIR/detect.state"; return 1; fi
+  local list RESP line
+  list=$(pm list packages -3 2>/dev/null | sed 's/^package://' | tr -d '\r' | sort | head -n 300)
+  if [ -z "$list" ]; then echo fail > "$DATA_DIR/detect.state"; return 1; fi
+  local PROMPT="Dari daftar package Android berikut, pilih HANYA yang merupakan game (bukan aplikasi biasa). Balas hanya nama package persis seperti di daftar, satu per baris, tanpa penjelasan dan tanpa markdown. Jika tidak ada game, balas kata KOSONG.
+$list"
+  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
+  if gemini_request "$PROMPT" "$RESP" && extract_text "$RESP" "$RESP.txt"; then
+    while IFS= read -r line || [ -n "$line" ]; do
+      line=$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+      valid_pkg "$line" || continue
+      printf '%s\n' "$list" | grep -Fxq "$line" && echo "$line" >> "$DATA_DIR/detected_games"
+    done < "$RESP.txt"
+    echo done > "$DATA_DIR/detect.state"
+  else
+    echo fail > "$DATA_DIR/detect.state"
+  fi
+  rm -f "$RESP" "$RESP.txt"
+}
+
+jnum() { sed -n "s/.*\"$1\": *\([0-9]*\).*/\1/p" "$2" 2>/dev/null | head -1; }
+
+# Chat: Gemini membaca kondisi HP (hanya baca, tidak ada yang dieksekusi)
+cmd_chat() {
+  local qf="$1" q RESP PROMPT ctx ans p n
+  q=$(head -c 1000 "$qf" 2>/dev/null | tr -d '\000-\010\013-\037')
+  rm -f "$qf"
+  if [ -z "$q" ]; then echo '{"ok": false, "error": "pertanyaan kosong"}'; return 0; fi
+  if [ ! -s "$KEY_FILE" ]; then echo '{"ok": false, "error": "Token Gemini belum diisi (tab Setelan)"}'; return 0; fi
+  mkdir -p "$DATA_DIR"
+  load_specs; MODE=$(get_mode); load_settings
+  read_battery; read_soc_temp; read_ram; read_cpu; sleep 1; read_cpu
+  local FG LV INGAME SRC
+  FG=$(fg_pkg)
+  LV=$(jnum thermal_level "$DATA_DIR/live.json"); INGAME=$(jnum in_game "$DATA_DIR/live.json")
+  SRC=default; [ -f "$DATA_DIR/profile_$MODE.source" ] && SRC=$(tr -d ' \n\r\t' < "$DATA_DIR/profile_$MODE.source")
+  ctx="DATA HP SAAT INI (dibaca langsung dari sistem):
+Perangkat: $MODEL, SoC $SOC, Android $ANDROID, $CORES core CPU, GPU $GPU
+RAM: total ${RAM_TOTAL_MB}MB, tersedia ${RAM_AVAIL_MB}MB
+CPU: beban ${CPU_LOAD}%, frekuensi saat ini (MHz per cluster): $CPU_FREQS
+Baterai: ${BAT_LEVEL}%, suhu baterai $((BAT_TEMP / 10)).$((BAT_TEMP % 10)) C, mengisi daya: $([ "$BAT_CHARGING" = 1 ] && echo ya || echo tidak)
+Suhu zona termal tertinggi: $((SOC_TEMP / 10)).$((SOC_TEMP % 10)) C
+Mode aktif: $MODE (sumber profil: $SRC)
+Profil diterapkan: $(tr '\n' ' ' < "$DATA_DIR/profile_$MODE" 2>/dev/null)
+Aplikasi di layar: ${FG:-tidak diketahui}
+Game terdaftar: $(tr '\n' ' ' < "$GAMES_FILE" 2>/dev/null)
+Game Mode sedang aktif: $([ "$INGAME" = 1 ] && echo ya || echo tidak)
+Thermal guard: $([ "$S_THERMAL_GUARD" = 1 ] && echo aktif || echo mati), batas ${S_TEMP_LIMIT} C, level pembatasan saat ini ${LV:-0} dari 3
+Pengaturan lain: auto hemat baterai=$S_AUTO_HEMAT, booster RAM=$S_BOOSTER_RAM, tutup app latar=$S_BOOSTER_KILL, jangan ganggu=$S_BOOSTER_DND"
+  for p in ${SYSFS_ROOT}/sys/devices/system/cpu/cpufreq/policy*; do
+    [ -d "$p" ] || continue
+    ctx="$ctx
+$(basename "$p"): governor $(cat "$p/scaling_governor" 2>/dev/null), batas $(( $(num_or_zero "$(cat "$p/scaling_min_freq" 2>/dev/null)") / 1000 ))-$(( $(num_or_zero "$(cat "$p/scaling_max_freq" 2>/dev/null)") / 1000 )) MHz"
+  done
+  ctx="$ctx
+Proses teratas:
+$(top -b -n 1 -m 8 2>/dev/null | head -n 14 | cut -c1-100)
+Log modul terakhir:
+$(tail -n 6 "$LOG" 2>/dev/null | cut -c1-140)"
+  PROMPT="Kamu adalah Arkael AI, asisten tuning gaming yang tertanam di HP Android pengguna. Jawab dalam Bahasa Indonesia yang santai dan ringkas (maksimal 8 kalimat), hanya berdasarkan data HP di bawah. Jika data yang dibutuhkan tidak ada, bilang tidak tahu, jangan mengarang. Kamu tidak bisa mengubah pengaturan sendiri; arahkan pengguna ke tab Beranda (pilih mode), tab Game (daftar game dan profil AI), atau tab Setelan (thermal guard, booster, notifikasi).
+
+$ctx
+
+PERTANYAAN PENGGUNA: $q"
+  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
+  if ! gemini_request "$PROMPT" "$RESP"; then
+    rm -f "$RESP"
+    echo '{"ok": false, "error": "Gemini tidak merespons. Cek token dan koneksi internet."}'
+    return 0
+  fi
+  ans=$(grep -oE '"text": "([^"\\]|\\.)*"' "$RESP" | sed 's/^"text": "//; s/"$//' | tr -d '\n')
+  rm -f "$RESP"
+  if [ -z "$ans" ]; then echo '{"ok": false, "error": "balasan kosong"}'; return 0; fi
+  printf '{"ok": true, "answer": "%s"}' "$ans"
 }
 
 main() {
@@ -430,7 +562,14 @@ main() {
   notify "$MODE" "$SOURCE"
 }
 
-# Jalankan main hanya bila dieksekusi langsung, bukan saat di-source (untuk tes)
+# Jalankan hanya bila dieksekusi langsung, bukan saat di-source (untuk tes / daemon)
 case "$0" in
-  *tune.sh) main "$@" ;;
+  *tune.sh)
+    case "$1" in
+      game) cmd_game "$2" ;;
+      detect) cmd_detect ;;
+      chat) cmd_chat "$2" ;;
+      *) main "$@" ;;
+    esac
+    ;;
 esac

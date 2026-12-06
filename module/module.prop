@@ -1,6 +1,6 @@
 id=arkael_gaming_ai
 name=Arkael Gaming AI
-version=v1.0.4
-versionCode=5
+version=v1.1.0
+versionCode=6
 author=Arkael AI
-description=Modul gaming universal: tuning CPU, GPU, RAM, dan thermal otomatis. AI Gemini menyesuaikan profil dengan spek HP kamu. Tanpa token pun tetap jalan dengan profil bawaan.
+description=Modul gaming universal: tuning CPU/GPU/RAM, auto profil per game, thermal guard, booster, dan chat AI Gemini yang membaca kondisi HP. Tanpa token pun tetap jalan dengan profil bawaan.

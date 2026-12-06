@@ -52,7 +52,7 @@ chmod 644 "$DATA_DIR/device.json"
 # Mode default bila belum ada (jangan timpa mode lama saat update modul)
 [ -f "$DATA_DIR/mode" ] || echo "seimbang" > "$DATA_DIR/mode"
 # Hak akses skrip
-chmod 755 "$MODPATH/scripts/tune.sh" "$MODPATH/service.sh" "$MODPATH/action.sh" "$MODPATH/uninstall.sh" 2>/dev/null
+chmod 755 "$MODPATH/scripts/tune.sh" "$MODPATH/scripts/daemon.sh" "$MODPATH/scripts/lib.sh" "$MODPATH/service.sh" "$MODPATH/action.sh" "$MODPATH/uninstall.sh" 2>/dev/null
 chmod 755 "$MODPATH/webroot/cgi-bin/api.sh" 2>/dev/null
 chmod 644 "$MODPATH/res/ic_gamepad.png" 2>/dev/null
 ui_print "- Perangkat: $MODEL ($SOC, RAM ${RAM_GB}GB, Android $ANDROID)"

@@ -10,4 +10,8 @@ done
 if [ -n "$BB" ]; then
   "$BB" pkill -f "httpd.*127.0.0.1:8765" 2>/dev/null
 fi
+# Matikan daemon
+if [ -f /data/adb/arkael_gaming/daemon.pid ]; then
+  kill "$(cat /data/adb/arkael_gaming/daemon.pid)" 2>/dev/null
+fi
 rm -rf /data/adb/arkael_gaming

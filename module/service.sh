@@ -8,8 +8,8 @@ LOG="$DATA_DIR/service.log"
 mkdir -p "$DATA_DIR"
 # Terapkan profil terakhir. Bila token Gemini ada tapi belum pernah ada
 # profil, tune.sh akan memanggil Gemini sekali untuk membuat profil.
-if [ -x "$TUNE" ]; then
-  "$TUNE" >> "$LOG" 2>&1
+if [ -f "$TUNE" ]; then
+  sh "$TUNE" >> "$LOG" 2>&1
 fi
 # Server WebUI (busybox httpd, hanya 127.0.0.1 port 8765)
 BB=""
@@ -24,4 +24,12 @@ if [ -n "$BB" ] && [ -d "$MODDIR/webroot" ]; then
   echo "$(date '+%Y-%m-%d %H:%M:%S') webui httpd jalan di 127.0.0.1:8765" >> "$LOG"
 else
   echo "$(date '+%Y-%m-%d %H:%M:%S') webui httpd tidak jalan (busybox/webroot tidak ada)" >> "$LOG"
+fi
+
+# Daemon latar belakang: auto profil game, thermal guard, booster, data live untuk WebUI
+DAEMON="$MODDIR/scripts/daemon.sh"
+if [ -f "$DAEMON" ]; then
+  chmod 755 "$DAEMON" 2>/dev/null
+  nohup sh "$DAEMON" >> "$LOG" 2>&1 &
+  echo "$(date '+%Y-%m-%d %H:%M:%S') daemon dijalankan" >> "$LOG"
 fi

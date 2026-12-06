@@ -9,7 +9,6 @@
   :root {
     --bg: #0a0714;
     --card: rgba(24, 18, 40, .72);
-    --card-solid: #151024;
     --border: rgba(167, 139, 250, .16);
     --text: #f1ecfb;
     --muted: #9d92b8;
@@ -26,7 +25,7 @@
     color: var(--text);
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
-    padding: 0 14px calc(24px + env(safe-area-inset-bottom));
+    padding: 0 14px calc(86px + env(safe-area-inset-bottom));
     background:
       radial-gradient(520px 320px at 85% -60px, rgba(139, 92, 246, .35), transparent 70%),
       radial-gradient(420px 300px at -10% 180px, rgba(192, 132, 252, .14), transparent 70%),
@@ -34,6 +33,9 @@
     background-repeat: no-repeat;
   }
   .wrap { max-width: 560px; margin: 0 auto; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  button { font-family: inherit; }
 
   /* Hero */
   .hero { text-align: center; padding: 22px 0 16px; }
@@ -64,14 +66,12 @@
   .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
   .pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
   .pill.warn .dot { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+  .pill.err .dot { background: var(--err); box-shadow: 0 0 8px var(--err); }
 
   /* Cards */
   .card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 14px;
-    margin-bottom: 12px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 18px;
+    padding: 14px; margin-bottom: 12px;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   .card h2 {
@@ -80,8 +80,9 @@
     color: var(--accent-soft); margin-bottom: 12px;
   }
   .card h2 svg { width: 16px; height: 16px; stroke: var(--accent2); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .card h2 .right { margin-left: auto; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 600; }
 
-  /* Device tiles */
+  /* Tiles */
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .tile {
     background: rgba(255, 255, 255, .035); border: 1px solid var(--border);
@@ -89,7 +90,11 @@
   }
   .tile .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; }
   .tile .v { font-size: 14px; font-weight: 700; margin-top: 2px; word-break: break-word; }
+  .tile .v small { font-size: 11px; font-weight: 500; color: var(--muted); }
   .tile.wide { grid-column: 1 / -1; }
+  .bar { height: 5px; border-radius: 99px; background: rgba(255,255,255,.08); margin-top: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #8b5cf6, #c084fc); transition: width .6s ease; }
+  .bar i.hot { background: linear-gradient(90deg, #f59e0b, #ef4444); }
   .meta { margin-top: 10px; font-size: 11.5px; color: var(--muted); }
   .meta b { color: var(--text); font-weight: 600; }
   .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
@@ -99,8 +104,16 @@
     border: 1px solid var(--border); color: var(--accent-soft);
   }
   .chip i { font-style: normal; color: var(--muted); }
+  .banner {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600;
+    padding: 9px 12px; border-radius: 12px; margin-bottom: 10px;
+    background: rgba(255,255,255,.04); border: 1px solid var(--border); color: var(--muted);
+  }
+  .banner.game { color: #fff; background: linear-gradient(135deg, rgba(139,92,246,.4), rgba(168,85,247,.15)); border-color: var(--accent); }
+  .banner.hot { color: #fff; background: rgba(239, 68, 68, .22); border-color: rgba(239, 68, 68, .55); }
+  .banner.off { color: var(--warn); border-color: rgba(251, 191, 36, .35); }
 
-  /* Input + buttons */
+  /* Inputs + buttons */
   input[type="password"], input[type="text"] {
     width: 100%; padding: 12px 14px; border-radius: 12px;
     border: 1px solid var(--border); background: rgba(0, 0, 0, .35);
@@ -117,9 +130,16 @@
     transition: transform .08s, opacity .15s;
   }
   .btn:active { transform: scale(.98); opacity: .9; }
-  .btn:disabled { opacity: .55; }
+  .btn:disabled { opacity: .5; }
   .btn.secondary { background: rgba(255, 255, 255, .06); border: 1px solid var(--border); box-shadow: none; color: var(--text); }
   .btn svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .sbtn {
+    border: 1px solid var(--border); background: rgba(255,255,255,.05); color: var(--accent-soft);
+    font-size: 11.5px; font-weight: 700; padding: 6px 10px; border-radius: 9px; cursor: pointer; white-space: nowrap;
+  }
+  .sbtn:active { opacity: .7; }
+  .sbtn.danger { color: var(--err); }
+  .sbtn:disabled { opacity: .5; }
 
   /* Modes */
   .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -142,83 +162,323 @@
   .msg.ok { color: var(--ok); }
   .msg.err { color: var(--err); }
   .note { color: var(--muted); font-size: 11.5px; margin-top: 10px; line-height: 1.5; }
-  .note code { color: var(--accent-soft); font-size: 11.5px; }
+  .note code { color: var(--accent-soft); font-size: 11px; }
   footer { text-align: center; color: #5d5478; font-size: 11px; margin-top: 4px; }
   .skeleton { color: var(--muted); font-size: 13px; text-align: center; padding: 8px 0; }
+  .page-title { font-size: 20px; font-weight: 800; padding: 22px 2px 14px; }
+  .page-title small { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-top: 3px; }
+
+  /* Toggle rows */
+  .opt { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .opt:last-child { border-bottom: none; padding-bottom: 0; }
+  .opt:first-of-type { padding-top: 0; }
+  .opt .t { flex: 1; min-width: 0; }
+  .opt .t b { display: block; font-size: 13.5px; font-weight: 600; }
+  .opt .t span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .sw { position: relative; width: 46px; height: 26px; flex: none; }
+  .sw input { opacity: 0; width: 100%; height: 100%; position: absolute; inset: 0; z-index: 2; cursor: pointer; margin: 0; }
+  .sw i { position: absolute; inset: 0; border-radius: 99px; background: rgba(255,255,255,.12); transition: background .2s; }
+  .sw i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+  .sw input:checked + i { background: linear-gradient(135deg, #8b5cf6, #a855f7); }
+  .sw input:checked + i::after { transform: translateX(20px); }
+  .range { margin-top: 12px; }
+  .range label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .range label b { color: var(--text); }
+  input[type="range"] { width: 100%; accent-color: #a855f7; }
+
+  /* Game list */
+  .row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .row:last-child { border-bottom: none; padding-bottom: 0; }
+  .row:first-of-type { padding-top: 0; }
+  .row .info { flex: 1; min-width: 0; }
+  .row .name { font-size: 13.5px; font-weight: 700; word-break: break-all; }
+  .row .sub { font-size: 11px; color: var(--muted); margin-top: 2px; word-break: break-all; }
+  .row .acts { display: flex; gap: 6px; flex: none; }
+  .badge { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+  .badge.ai { background: rgba(52, 211, 153, .15); color: var(--ok); }
+  .badge.def { background: rgba(251, 191, 36, .13); color: var(--warn); }
+  .badge.none { background: rgba(255,255,255,.07); color: var(--muted); }
+  .sug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .sug button {
+    font-size: 11.5px; font-weight: 600; padding: 6px 10px; border-radius: 99px; cursor: pointer;
+    background: rgba(139, 92, 246, .14); border: 1px solid var(--border); color: var(--accent-soft);
+  }
+  .results { margin-top: 8px; max-height: 240px; overflow-y: auto; }
+  .results button {
+    display: block; width: 100%; text-align: left; padding: 10px 6px; font-size: 12.5px; color: var(--text);
+    background: none; border: none; border-bottom: 1px solid var(--border); cursor: pointer; word-break: break-all;
+  }
+  .results button:active { background: rgba(139, 92, 246, .15); }
+
+  /* Chat */
+  .chat-box { display: flex; flex-direction: column; gap: 8px; min-height: 220px; max-height: 52vh; overflow-y: auto; padding: 2px; }
+  .bub { max-width: 88%; padding: 9px 12px; border-radius: 14px; font-size: 13.5px; line-height: 1.5; word-break: break-word; }
+  .bub.me { align-self: flex-end; background: linear-gradient(135deg, #8b5cf6, #a855f7); color: #fff; border-bottom-right-radius: 4px; }
+  .bub.ai { align-self: flex-start; background: rgba(255,255,255,.07); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+  .bub.ai.err { color: var(--err); }
+  .bub b { color: #fff; }
+  .bub.typing { color: var(--muted); font-style: italic; }
+  .chat-in { display: flex; gap: 8px; margin-top: 12px; }
+  .chat-in input { flex: 1; }
+  .chat-in .btn { width: 48px; margin: 0; padding: 0; flex: none; }
+  .quick { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+  .quick button {
+    font-size: 11.5px; padding: 6px 10px; border-radius: 99px; cursor: pointer;
+    background: rgba(139, 92, 246, .12); border: 1px solid var(--border); color: var(--accent-soft);
+  }
+
+  /* Bottom nav */
+  nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: flex; justify-content: space-around;
+    padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+    background: rgba(14, 10, 26, .92); border-top: 1px solid var(--border);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  }
+  nav button {
+    flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    background: none; border: none; color: var(--muted); font-size: 10.5px; font-weight: 600; padding: 4px 0; cursor: pointer;
+  }
+  nav button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  nav button.active { color: var(--accent-soft); }
+  nav button.active svg { stroke: var(--accent2); filter: drop-shadow(0 0 6px rgba(168, 85, 247, .7)); }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <div class="hero">
-    <div class="logo-ring"><img src="logo.png" alt="Arkael AI"></div>
-    <h1>Arkael Gaming AI</h1>
-    <p>Tuning gaming otomatis dengan AI Gemini</p>
-    <div class="pills">
-      <span class="pill" id="pillSource"><span class="dot"></span><span id="pillSourceTxt">Memuat...</span></span>
-      <span class="pill" id="pillToken"><span class="dot"></span><span id="pillTokenTxt">Token</span></span>
+  <!-- ============ BERANDA ============ -->
+  <section class="tab active" id="tab-home">
+    <div class="hero">
+      <div class="logo-ring"><img src="logo.png" alt="Arkael AI"></div>
+      <h1>Arkael Gaming AI</h1>
+      <p>Tuning gaming otomatis dengan AI Gemini</p>
+      <div class="pills">
+        <span class="pill" id="pillSource"><span class="dot"></span><span id="pillSourceTxt">Memuat...</span></span>
+        <span class="pill" id="pillToken"><span class="dot"></span><span id="pillTokenTxt">Token</span></span>
+      </div>
     </div>
-  </div>
 
-
-
-
-  <div class="card">
-    <h2>
-      <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-      Mode Gaming
-    </h2>
-    <div class="modes">
-      <button class="mode-btn" data-mode="hemat">
-        <svg viewBox="0 0 24 24"><path d="M12 22c4.5 0 8-3.4 8-8 0-5-4-8-8-12-4 4-8 7-8 12 0 4.6 3.5 8 8 8z"/><path d="M8 14a4 4 0 0 0 4 4"/></svg>
-        Hemat<small>Adem &amp; irit</small>
-      </button>
-      <button class="mode-btn" data-mode="seimbang">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-        Seimbang<small>Harian</small>
-      </button>
-      <button class="mode-btn" data-mode="performa">
+    <div class="card">
+      <h2>
         <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-        Performa<small>Maksimal</small>
+        Mode Gaming
+      </h2>
+      <div class="modes">
+        <button class="mode-btn" data-mode="hemat">
+          <svg viewBox="0 0 24 24"><path d="M12 22c4.5 0 8-3.4 8-8 0-5-4-8-8-12-4 4-8 7-8 12 0 4.6 3.5 8 8 8z"/><path d="M8 14a4 4 0 0 0 4 4"/></svg>
+          Hemat<small>Adem &amp; irit</small>
+        </button>
+        <button class="mode-btn" data-mode="seimbang">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          Seimbang<small>Harian</small>
+        </button>
+        <button class="mode-btn" data-mode="performa">
+          <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          Performa<small>Maksimal</small>
+        </button>
+      </div>
+      <button class="btn secondary" id="tuneNow">
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>Terapkan Sekarang
       </button>
+      <div class="msg" id="modeMsg"></div>
     </div>
-    <button class="btn secondary" id="tuneNow">
-      <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>Terapkan Sekarang
-    </button>
-    <div class="msg" id="modeMsg"></div>
-    <p class="note">Tanpa token, modul memakai profil bawaan sesuai RAM dan mode. Dengan token, Gemini yang menyusun profil sesuai spek HP kamu.</p>
-  </div>
 
-  <div class="card">
-    <h2>
-      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
-      Status
-    </h2>
-    <div id="status"><div class="skeleton">Memuat...</div></div>
-  </div>
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        Monitor Langsung
+        <span class="right" id="liveAge"></span>
+      </h2>
+      <div class="banner" id="liveBanner">Memuat...</div>
+      <div class="grid">
+        <div class="tile"><div class="k">Baterai</div><div class="v" id="lvBat">-</div><div class="bar"><i id="barBat"></i></div></div>
+        <div class="tile"><div class="k">Suhu</div><div class="v" id="lvTemp">-</div><div class="bar"><i id="barTemp"></i></div></div>
+        <div class="tile"><div class="k">RAM</div><div class="v" id="lvRam">-</div><div class="bar"><i id="barRam"></i></div></div>
+        <div class="tile"><div class="k">CPU</div><div class="v" id="lvCpu">-</div><div class="bar"><i id="barCpu"></i></div></div>
+        <div class="tile"><div class="k">Frekuensi CPU</div><div class="v" id="lvFreq">-</div></div>
+        <div class="tile"><div class="k">GPU</div><div class="v" id="lvGpu">-</div></div>
+      </div>
+    </div>
 
-  <div class="card">
-    <h2>
-      <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
-      Token Gemini
-    </h2>
-    <input type="password" id="token" placeholder="Tempel token Gemini (AIza... / AQ....)" autocomplete="off">
-    <button class="btn" id="saveToken">
-      <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Simpan Token
-    </button>
-    <div class="msg" id="tokenMsg"></div>
-    <p class="note">Token hanya tersimpan di HP kamu (<code>/data/adb/arkael_gaming/gemini_key</code>) dan hanya dikirim ke API Gemini Google. Token gratis bisa dibuat di Google AI Studio.</p>
-  </div>
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
+        Status
+      </h2>
+      <div id="status"><div class="skeleton">Memuat...</div></div>
+    </div>
+  </section>
 
-  <footer>Arkael Gaming AI &middot; v1.0.4</footer>
+  <!-- ============ GAME ============ -->
+  <section class="tab" id="tab-game">
+    <div class="page-title">Game<small>Masuk game, mode otomatis pindah ke Performa</small></div>
+
+    <div class="card">
+      <div class="opt">
+        <div class="t"><b>Auto Game Mode</b><span>Deteksi game yang dibuka, pakai profil game, lalu kembali normal saat ditutup.</span></div>
+        <label class="sw"><input type="checkbox" data-set="auto_game"><i></i></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 14h.01"/></svg>
+        Game kamu
+      </h2>
+      <div id="gameList"><div class="skeleton">Memuat...</div></div>
+      <div class="msg" id="gameMsg"></div>
+      <p class="note">Tekan <b>Profil AI</b> supaya Gemini menyusun setelan khusus game itu sesuai spek HP-mu. Tanpa token, dipakai profil Performa bawaan.</p>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        Tambah game
+      </h2>
+      <button class="btn" id="detectBtn" style="margin-top:0">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Deteksi game dengan AI
+      </button>
+      <div class="msg" id="detectMsg"></div>
+      <div class="sug" id="detectList"></div>
+      <div style="height:12px"></div>
+      <input type="text" id="appSearch" placeholder="Cari aplikasi terpasang (mis. mobile legends)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="results" id="appResults"></div>
+    </div>
+  </section>
+
+  <!-- ============ CHAT ============ -->
+  <section class="tab" id="tab-chat">
+    <div class="page-title">Tanya Arkael AI<small>AI membaca kondisi HP-mu saat kamu bertanya</small></div>
+    <div class="card">
+      <div class="chat-box" id="chatBox">
+        <div class="bub ai">Halo! Aku bisa melihat kondisi HP-mu: baterai, suhu, RAM, CPU, aplikasi yang sedang dibuka, dan proses yang berat. Tanya apa saja, misalnya kenapa HP panas atau mode apa yang cocok.</div>
+      </div>
+      <div class="quick" id="quick">
+        <button>Cek kondisi HP-ku</button>
+        <button>Kenapa HP-ku panas?</button>
+        <button>Mode apa buat main sekarang?</button>
+        <button>Apa yang bikin berat?</button>
+      </div>
+      <div class="chat-in">
+        <input type="text" id="chatIn" maxlength="250" placeholder="Tulis pertanyaan..." autocomplete="off">
+        <button class="btn" id="chatSend" aria-label="Kirim"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+      </div>
+      <p class="note">Setiap pertanyaan mengirim ringkasan kondisi HP (model, baterai, suhu, RAM, CPU, nama aplikasi di layar, dan proses teratas) ke API Gemini Google. AI hanya menjawab, tidak mengubah apa pun di HP.</p>
+    </div>
+  </section>
+
+  <!-- ============ SETELAN ============ -->
+  <section class="tab" id="tab-set">
+    <div class="page-title">Setelan</div>
+
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
+        Token Gemini
+      </h2>
+      <input type="password" id="token" placeholder="Tempel token Gemini (AIza... / AQ....)" autocomplete="off">
+      <button class="btn" id="saveToken">
+        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Simpan Token
+      </button>
+      <div class="msg" id="tokenMsg"></div>
+      <p class="note">Token hanya tersimpan di HP kamu (<code>/data/adb/arkael_gaming/gemini_key</code>) dan hanya dikirim ke API Gemini Google. Token gratis bisa dibuat di Google AI Studio.</p>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>
+        Suhu &amp; Baterai
+      </h2>
+      <div class="opt">
+        <div class="t"><b>Thermal guard</b><span>Kalau HP mulai panas, batas CPU diturunkan bertahap supaya tidak throttle mendadak.</span></div>
+        <label class="sw"><input type="checkbox" data-set="thermal_guard"><i></i></label>
+      </div>
+      <div class="range">
+        <label><span>Mulai membatasi di suhu baterai</span><b id="limitVal">44&deg;C</b></label>
+        <input type="range" id="tempLimit" min="38" max="50" step="1" value="44">
+      </div>
+      <div class="opt" style="margin-top:12px">
+        <div class="t"><b>Hemat otomatis</b><span>Baterai 15% ke bawah dan tidak mengisi daya: pindah ke mode Hemat.</span></div>
+        <label class="sw"><input type="checkbox" data-set="auto_hemat"><i></i></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>
+        <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
+        Booster saat game dibuka
+      </h2>
+      <div class="opt">
+        <div class="t"><b>Bersihkan cache RAM</b><span>Melepas cache sistem supaya RAM lega.</span></div>
+        <label class="sw"><input type="checkbox" data-set="booster_ram"><i></i></label>
+      </div>
+      <div class="opt">
+        <div class="t"><b>Tutup aplikasi latar</b><span>Menutup proses cache yang aman ditutup.</span></div>
+        <label class="sw"><input type="checkbox" data-set="booster_kill"><i></i></label>
+      </div>
+      <div class="opt">
+        <div class="t"><b>Jangan ganggu</b><span>Aktif selama main, dimatikan lagi setelah keluar game.</span></div>
+        <label class="sw"><input type="checkbox" data-set="booster_dnd"><i></i></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="opt">
+        <div class="t"><b>Notifikasi</b><span>Info kecil saat Game Mode mulai/selesai dan saat HP terlalu panas.</span></div>
+        <label class="sw"><input type="checkbox" data-set="notif"><i></i></label>
+      </div>
+      <div class="msg" id="setMsg"></div>
+    </div>
+  </section>
+
+  <footer>Arkael Gaming AI &middot; v1.1.0</footer>
 </div>
+
+<nav id="nav">
+  <button data-tab="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>Beranda</button>
+  <button data-tab="game"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 14h.01"/></svg>Game</button>
+  <button data-tab="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Tanya AI</button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setelan</button>
+</nav>
 
 <script>
 var API = 'http://127.0.0.1:8765/cgi-bin/api.sh';
+var $ = function(id) { return document.getElementById(id); };
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
+function api(action, body) {
+  var opt = body === undefined ? {} : { method: 'POST', body: body };
+  return fetch(API + '?action=' + action, opt).then(function(r) { return r.json(); });
+}
+function say(id, text, ok) {
+  var m = $(id);
+  m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');
+}
+function shortName(pkg) {
+  var p = String(pkg).split('.');
+  var last = p[p.length - 1] || pkg;
+  return (last.length < 4 && p.length > 1) ? p[p.length - 2] + '.' + last : last;
+}
+
+/* ---------- Tab ---------- */
+var curTab = 'home';
+function showTab(t) {
+  curTab = t;
+  document.querySelectorAll('.tab').forEach(function(s) { s.classList.toggle('active', s.id === 'tab-' + t); });
+  document.querySelectorAll('nav button').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-tab') === t); });
+  window.scrollTo(0, 0);
+  if (t === 'home') { loadStatus(); loadLive(); }
+  if (t === 'game') { loadGames(); loadSettings(); }
+  if (t === 'set') loadSettings();
+}
+document.querySelectorAll('nav button').forEach(function(b) {
+  b.addEventListener('click', function() { showTab(b.getAttribute('data-tab')); });
+});
+
+/* ---------- Status ---------- */
 function tile(k, v, wide) {
   return '<div class="tile' + (wide ? ' wide' : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>';
 }
@@ -239,50 +499,76 @@ function renderStatus(d) {
       }).join('') + '</div>';
     }
   }
-  document.getElementById('status').innerHTML = h;
-
+  $('status').innerHTML = h;
   var gem = d.source === 'gemini';
-  var ps = document.getElementById('pillSource');
-  ps.className = 'pill ' + (gem ? 'ok' : 'warn');
-  document.getElementById('pillSourceTxt').textContent = gem ? 'Profil Gemini AI' : 'Profil bawaan';
-  var pt = document.getElementById('pillToken');
-  pt.className = 'pill ' + (d.token_set ? 'ok' : 'warn');
-  document.getElementById('pillTokenTxt').textContent = d.token_set ? 'Token tersimpan' : 'Token belum diisi';
-
+  $('pillSource').className = 'pill ' + (gem ? 'ok' : 'warn');
+  $('pillSourceTxt').textContent = gem ? 'Profil Gemini AI' : 'Profil bawaan';
+  $('pillToken').className = 'pill ' + (d.token_set ? 'ok' : 'warn');
+  $('pillTokenTxt').textContent = d.token_set ? 'Token tersimpan' : 'Token belum diisi';
   document.querySelectorAll('.mode-btn').forEach(function(b) {
     b.classList.toggle('active', b.getAttribute('data-mode') === d.mode);
   });
 }
 function loadStatus() {
-  fetch(API + '?action=status').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
+  api('status').then(renderStatus).catch(function() {
     fetch('status.json').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
-      document.getElementById('status').innerHTML = '<div class="skeleton">Server lokal belum jalan. Reboot HP atau jalankan ulang modul.</div>';
-      document.getElementById('pillSourceTxt').textContent = 'Server mati';
+      $('status').innerHTML = '<div class="skeleton">Server lokal belum jalan. Reboot HP atau jalankan ulang modul.</div>';
+      $('pillSourceTxt').textContent = 'Server mati';
+      $('pillSource').className = 'pill err';
     });
   });
 }
-function say(id, text, ok) {
-  var m = document.getElementById(id);
-  m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err');
+
+/* ---------- Monitor langsung ---------- */
+function setBar(id, pct, hot) {
+  var el = $(id);
+  el.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  el.className = hot ? 'hot' : '';
 }
-document.getElementById('saveToken').addEventListener('click', function() {
-  var t = document.getElementById('token').value.trim();
-  if (t.length < 10) { say('tokenMsg', 'Token terlalu pendek.', false); return; }
-  fetch(API + '?action=save-token', { method: 'POST', body: t }).then(function(r) { return r.json(); }).then(function(d) {
-    if (d.ok) {
-      say('tokenMsg', 'Token tersimpan. Gemini menyusun profil, tunggu beberapa detik...', true);
-      document.getElementById('token').value = '';
-      loadStatus();
-      setTimeout(loadStatus, 8000);
-    } else {
-      say('tokenMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
-    }
-  }).catch(function() { say('tokenMsg', 'Server lokal tidak merespons.', false); });
-});
+function renderLive(res) {
+  var b = $('liveBanner');
+  if (!res || !res.alive || !res.data) {
+    b.className = 'banner off';
+    b.textContent = 'Daemon belum jalan. Reboot HP setelah memasang modul.';
+    $('liveAge').textContent = '';
+    return;
+  }
+  var d = res.data;
+  var temp = d.bat_temp / 10;
+  var ramUsed = d.ram_total - d.ram_avail;
+  $('lvBat').innerHTML = d.battery + '%' + (d.charging ? ' <small>mengisi</small>' : '');
+  setBar('barBat', d.battery, d.battery <= 15 && !d.charging);
+  $('lvTemp').innerHTML = temp.toFixed(1) + '&deg;C <small>SoC ' + (d.soc_temp / 10).toFixed(0) + '&deg;</small>';
+  setBar('barTemp', (temp - 25) / (50 - 25) * 100, temp >= d.temp_limit);
+  $('lvRam').innerHTML = Math.round(ramUsed / 102.4) / 10 + ' <small>/ ' + Math.round(d.ram_total / 102.4) / 10 + ' GB</small>';
+  setBar('barRam', d.ram_total ? ramUsed / d.ram_total * 100 : 0, d.ram_avail < 800);
+  $('lvCpu').innerHTML = d.cpu_load + '%';
+  setBar('barCpu', d.cpu_load, d.cpu_load > 90);
+  $('lvFreq').innerHTML = (d.cpu_mhz && d.cpu_mhz.length ? d.cpu_mhz.join(' / ') : '-') + ' <small>MHz</small>';
+  $('lvGpu').innerHTML = d.gpu_mhz ? d.gpu_mhz + ' <small>MHz</small>' : '<small>tidak terbaca</small>';
+  if (d.thermal_level > 0 && d.guard) {
+    b.className = 'banner hot';
+    b.textContent = 'HP panas: CPU dibatasi level ' + d.thermal_level + ' dari 3';
+  } else if (d.in_game) {
+    b.className = 'banner game';
+    b.textContent = 'Game Mode aktif: ' + shortName(d.fg);
+  } else {
+    b.className = 'banner';
+    b.textContent = 'Siaga, mode ' + d.eff_mode + (d.fg ? ' - di layar: ' + shortName(d.fg) : '');
+  }
+  $('liveAge').textContent = 'langsung';
+}
+function loadLive() {
+  api('live').then(renderLive).catch(function() { renderLive(null); });
+}
+setInterval(function() { if (curTab === 'home' && !document.hidden) loadLive(); }, 3000);
+setInterval(function() { if (curTab === 'home' && !document.hidden) loadStatus(); }, 20000);
+
+/* ---------- Mode ---------- */
 document.querySelectorAll('.mode-btn').forEach(function(b) {
   b.addEventListener('click', function() {
     var mode = b.getAttribute('data-mode');
-    fetch(API + '?action=set-mode', { method: 'POST', body: mode }).then(function(r) { return r.json(); }).then(function(d) {
+    api('set-mode', mode).then(function(d) {
       if (d.ok) {
         say('modeMsg', 'Mode ' + mode + ' dipilih, tuning berjalan...', true);
         document.querySelectorAll('.mode-btn').forEach(function(x) { x.classList.toggle('active', x === b); });
@@ -293,17 +579,194 @@ document.querySelectorAll('.mode-btn').forEach(function(b) {
     }).catch(function() { say('modeMsg', 'Server lokal tidak merespons. Coba tombol Action di Magisk.', false); });
   });
 });
-document.getElementById('tuneNow').addEventListener('click', function() {
-  fetch(API + '?action=tune-now', { method: 'POST' }).then(function(r) { return r.json(); }).then(function(d) {
-    if (d.ok) {
-      say('modeMsg', 'Tuning berjalan, tunggu beberapa detik...', true);
-      setTimeout(loadStatus, 5000);
-    } else {
-      say('modeMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
-    }
+$('tuneNow').addEventListener('click', function() {
+  api('tune-now', '').then(function(d) {
+    if (d.ok) { say('modeMsg', 'Tuning berjalan, tunggu beberapa detik...', true); setTimeout(loadStatus, 5000); }
+    else say('modeMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
   }).catch(function() { say('modeMsg', 'Server lokal tidak merespons. Coba tombol Action di Magisk.', false); });
 });
+
+/* ---------- Game ---------- */
+var gameTimer = null, myGames = [], appCache = null;
+function renderGames(d) {
+  myGames = (d.games || []);
+  var h = '', busy = false;
+  if (!myGames.length) {
+    h = '<div class="skeleton">Belum ada game. Tambahkan dari bawah.</div>';
+  }
+  myGames.forEach(function(g) {
+    var badge = g.profile === 'gemini' ? '<span class="badge ai">Profil AI</span>'
+              : g.profile === 'default' ? '<span class="badge def">Bawaan</span>'
+              : '<span class="badge none">Belum</span>';
+    if (g.busy) busy = true;
+    h += '<div class="row"><div class="info"><div class="name">' + esc(shortName(g.pkg)) + badge + '</div>' +
+         '<div class="sub">' + esc(g.note ? g.note : g.pkg) + '</div></div>' +
+         '<div class="acts"><button class="sbtn" data-gen="' + esc(g.pkg) + '"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? 'Menyusun...' : 'Profil AI') + '</button>' +
+         '<button class="sbtn danger" data-del="' + esc(g.pkg) + '">Hapus</button></div></div>';
+  });
+  $('gameList').innerHTML = h;
+  $('gameList').querySelectorAll('[data-gen]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      api('gen-game', b.getAttribute('data-gen')).then(function(r) {
+        if (r.ok) { say('gameMsg', 'Gemini menyusun profil, tunggu sekitar 10-30 detik...', true); b.disabled = true; pollGames(); }
+        else say('gameMsg', 'Gagal: ' + (r.error || ''), false);
+      }).catch(function() { say('gameMsg', 'Server lokal tidak merespons.', false); });
+    });
+  });
+  $('gameList').querySelectorAll('[data-del]').forEach(function(b) {
+    b.addEventListener('click', function() {
+      api('del-game', b.getAttribute('data-del')).then(function() { loadGames(); });
+    });
+  });
+  if (busy) pollGames();
+}
+function loadGames() {
+  api('games').then(renderGames).catch(function() {
+    $('gameList').innerHTML = '<div class="skeleton">Server lokal tidak merespons.</div>';
+  });
+}
+function pollGames() {
+  if (gameTimer) return;
+  gameTimer = setTimeout(function() { gameTimer = null; if (curTab === 'game') loadGames(); }, 3000);
+}
+function addGame(pkg) {
+  return api('add-game', pkg).then(function(r) {
+    if (!r.ok) say('gameMsg', 'Gagal: ' + (r.error || ''), false);
+    else say('gameMsg', shortName(pkg) + ' ditambahkan.', true);
+    return api('games').then(function(d) { renderGames(d); renderAppResults(); renderDetected(); });
+  });
+}
+/* Pencarian aplikasi terpasang */
+function renderAppResults() {
+  var q = $('appSearch').value.trim().toLowerCase();
+  var box = $('appResults');
+  if (!q || !appCache) { box.innerHTML = ''; return; }
+  var have = myGames.map(function(g) { return g.pkg; });
+  var list = appCache.filter(function(p) { return p.toLowerCase().indexOf(q) >= 0 && have.indexOf(p) < 0; }).slice(0, 25);
+  box.innerHTML = list.length ? list.map(function(p) { return '<button data-add="' + esc(p) + '">+ ' + esc(p) + '</button>'; }).join('')
+                              : '<div class="skeleton">Tidak ada yang cocok.</div>';
+  box.querySelectorAll('[data-add]').forEach(function(b) {
+    b.addEventListener('click', function() { addGame(b.getAttribute('data-add')); });
+  });
+}
+$('appSearch').addEventListener('focus', function() {
+  if (appCache) return;
+  api('apps').then(function(d) { appCache = d.apps || []; renderAppResults(); });
+});
+$('appSearch').addEventListener('input', renderAppResults);
+/* Deteksi game dengan AI */
+var detected = [], detTimer = null, detTries = 0;
+function renderDetected() {
+  var have = myGames.map(function(g) { return g.pkg; });
+  var list = detected.filter(function(p) { return have.indexOf(p) < 0; });
+  var box = $('detectList');
+  if (!list.length) { box.innerHTML = ''; return; }
+  box.innerHTML = list.map(function(p) { return '<button data-add="' + esc(p) + '">+ ' + esc(shortName(p)) + '</button>'; }).join('') +
+                  (list.length > 1 ? '<button data-all="1">Tambah semua</button>' : '');
+  box.querySelectorAll('[data-add]').forEach(function(b) {
+    b.addEventListener('click', function() { addGame(b.getAttribute('data-add')); });
+  });
+  var all = box.querySelector('[data-all]');
+  if (all) all.addEventListener('click', function() {
+    list.reduce(function(pr, p) { return pr.then(function() { return api('add-game', p); }); }, Promise.resolve())
+      .then(function() { say('gameMsg', 'Semua game ditambahkan.', true); return api('games'); })
+      .then(function(d) { renderGames(d); renderDetected(); });
+  });
+}
+function pollDetect() {
+  api('detected').then(function(d) {
+    if (d.state === 'running' && detTries++ < 25) { detTimer = setTimeout(pollDetect, 3000); return; }
+    $('detectBtn').disabled = false;
+    if (d.state === 'done') {
+      detected = d.games || [];
+      say('detectMsg', detected.length ? 'AI menemukan ' + detected.length + ' game:' : 'AI tidak menemukan game di HP-mu.', true);
+      renderDetected();
+    } else if (d.state === 'nokey') {
+      say('detectMsg', 'Isi token Gemini dulu di tab Setelan.', false);
+    } else {
+      say('detectMsg', 'Gagal mendeteksi. Cek token dan koneksi.', false);
+    }
+  }).catch(function() { $('detectBtn').disabled = false; say('detectMsg', 'Server lokal tidak merespons.', false); });
+}
+$('detectBtn').addEventListener('click', function() {
+  $('detectBtn').disabled = true; detTries = 0; detected = []; $('detectList').innerHTML = '';
+  say('detectMsg', 'AI memeriksa aplikasi terpasang...', true);
+  api('detect-start', '').then(function() { detTimer = setTimeout(pollDetect, 3000); })
+    .catch(function() { $('detectBtn').disabled = false; say('detectMsg', 'Server lokal tidak merespons.', false); });
+});
+
+/* ---------- Chat ---------- */
+var chatBusy = false;
+function fmt(s) {
+  return esc(s).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+}
+function addBub(cls, html) {
+  var d = document.createElement('div');
+  d.className = 'bub ' + cls;
+  d.innerHTML = html;
+  $('chatBox').appendChild(d);
+  $('chatBox').scrollTop = $('chatBox').scrollHeight;
+  return d;
+}
+function ask(text) {
+  text = String(text || '').trim();
+  if (!text || chatBusy) return;
+  chatBusy = true; $('chatSend').disabled = true;
+  addBub('me', esc(text));
+  $('chatIn').value = '';
+  $('quick').style.display = 'none';
+  var t = addBub('ai typing', 'Membaca kondisi HP-mu...');
+  api('chat', text).then(function(d) {
+    t.className = 'bub ai' + (d.ok ? '' : ' err');
+    t.innerHTML = d.ok ? fmt(d.answer) : esc(d.error || 'Gagal');
+  }).catch(function() {
+    t.className = 'bub ai err'; t.textContent = 'Server lokal tidak merespons.';
+  }).then(function() {
+    chatBusy = false; $('chatSend').disabled = false;
+    $('chatBox').scrollTop = $('chatBox').scrollHeight;
+  });
+}
+$('chatSend').addEventListener('click', function() { ask($('chatIn').value); });
+$('chatIn').addEventListener('keydown', function(e) { if (e.key === 'Enter') ask($('chatIn').value); });
+$('quick').querySelectorAll('button').forEach(function(b) {
+  b.addEventListener('click', function() { ask(b.textContent); });
+});
+
+/* ---------- Setelan ---------- */
+function loadSettings() {
+  api('get-settings').then(function(s) {
+    document.querySelectorAll('[data-set]').forEach(function(c) { c.checked = s[c.getAttribute('data-set')] === 1; });
+    $('tempLimit').value = s.temp_limit; $('limitVal').innerHTML = s.temp_limit + '&deg;C';
+  }).catch(function() { say('setMsg', 'Server lokal tidak merespons.', false); });
+}
+function saveSetting(k, v) {
+  api('set-setting', k + '=' + v).then(function(d) {
+    if (d.ok) say('setMsg', 'Tersimpan.', true);
+    else { say('setMsg', 'Gagal menyimpan.', false); loadSettings(); }
+  }).catch(function() { say('setMsg', 'Server lokal tidak merespons.', false); });
+}
+document.querySelectorAll('[data-set]').forEach(function(c) {
+  c.addEventListener('change', function() { saveSetting(c.getAttribute('data-set'), c.checked ? 1 : 0); });
+});
+$('tempLimit').addEventListener('input', function() { $('limitVal').innerHTML = this.value + '&deg;C'; });
+$('tempLimit').addEventListener('change', function() { saveSetting('temp_limit', this.value); });
+$('saveToken').addEventListener('click', function() {
+  var t = $('token').value.trim();
+  if (t.length < 10) { say('tokenMsg', 'Token terlalu pendek.', false); return; }
+  api('save-token', t).then(function(d) {
+    if (d.ok) {
+      say('tokenMsg', 'Token tersimpan. Gemini menyusun profil, tunggu beberapa detik...', true);
+      $('token').value = '';
+      loadStatus();
+      setTimeout(loadStatus, 8000);
+    } else {
+      say('tokenMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
+    }
+  }).catch(function() { say('tokenMsg', 'Server lokal tidak merespons.', false); });
+});
+
 loadStatus();
+loadLive();
 </script>
 </body>
 </html>
