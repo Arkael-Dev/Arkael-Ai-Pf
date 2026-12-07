@@ -56,4 +56,4 @@ chmod 755 "$MODPATH/scripts/tune.sh" "$MODPATH/scripts/daemon.sh" "$MODPATH/scri
 chmod 755 "$MODPATH/webroot/cgi-bin/api.sh" 2>/dev/null
 chmod 644 "$MODPATH/res/ic_gamepad.png" 2>/dev/null
 ui_print "- Perangkat: $MODEL ($SOC, RAM ${RAM_GB}GB, Android $ANDROID)"
-ui_print "- Buka WebUI modul untuk isi token Gemini & pilih mode"
+ui_print "- Buka WebUI modul untuk pilih mode (AI Arkael, gratis tanpa token)"

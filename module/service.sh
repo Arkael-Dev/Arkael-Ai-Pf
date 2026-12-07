@@ -6,8 +6,8 @@ DATA_DIR=/data/adb/arkael_gaming
 TUNE="$MODDIR/scripts/tune.sh"
 LOG="$DATA_DIR/service.log"
 mkdir -p "$DATA_DIR"
-# Terapkan profil terakhir. Bila token Gemini ada tapi belum pernah ada
-# profil, tune.sh akan memanggil Gemini sekali untuk membuat profil.
+# Terapkan profil terakhir. Bila belum pernah ada profil,
+# tune.sh akan memanggil Arkael AI sekali untuk membuat profil.
 if [ -f "$TUNE" ]; then
   sh "$TUNE" >> "$LOG" 2>&1
 fi
