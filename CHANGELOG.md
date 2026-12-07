@@ -1,0 +1,27 @@
+# Changelog
+
+## v1.1.1
+- Update otomatis: Magisk, KernelSU, dan APatch kini menawarkan versi baru langsung dari daftar modul (lewat `update.json`).
+- Rilis baru kini memperbarui `update.json` secara otomatis.
+
+## v1.1.0
+- Auto Game Mode: pindah ke profil game saat game dibuka, kembali normal saat ditutup.
+- Profil AI khusus tiap game dan deteksi game dengan AI.
+- Thermal guard (batas CPU turun bertahap saat panas) dan hemat otomatis di baterai rendah.
+- Booster: bersihkan cache RAM, tutup aplikasi latar, Jangan Ganggu.
+- Monitor langsung: baterai, suhu, RAM, CPU, GPU.
+- Tanya AI: chat Gemini yang membaca kondisi HP.
+- WebUI 4 tab, notifikasi dengan ikon gamepad.
+
+## v1.0.4
+- Tampilan WebUI lebih ringkas.
+
+## v1.0.3
+- Token Gemini format baru (`AQ.`) diterima.
+- Model Gemini diperbarui, dicoba berurutan sampai ada yang membalas.
+
+## v1.0.2
+- Logo baru, WebUI baru, notifikasi gamepad.
+
+## v1.0.1
+- Installer diganti ke standar Magisk/KernelSU sehingga modul bisa dipasang.
