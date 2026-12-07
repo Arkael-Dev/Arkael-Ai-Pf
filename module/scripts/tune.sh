@@ -223,9 +223,9 @@ arkael_request() {
   BODY="{\"model\":\"arkael-ai\",\"messages\":[{\"role\":\"user\",\"content\":\"$ESC\"}]}"
   : > "$2"
   if command -v curl >/dev/null 2>&1; then
-    curl -sS --max-time 60 -H "Authorization: Bearer ARKAEL-GRATIS" -H "Content-Type: application/json" -d "$BODY" "$ARKAEL_URL" -o "$2" 2>/dev/null
+    curl -sS --max-time 90 -H "Authorization: Bearer ARKAEL-GRATIS" -H "Content-Type: application/json" -d "$BODY" "$ARKAEL_URL" -o "$2" 2>/dev/null
   elif command -v wget >/dev/null 2>&1; then
-    wget -q --timeout=60 --header="Authorization: Bearer ARKAEL-GRATIS" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$ARKAEL_URL" 2>/dev/null
+    wget -q --timeout=90 --header="Authorization: Bearer ARKAEL-GRATIS" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$ARKAEL_URL" 2>/dev/null
   else
     log "arkael gagal: curl/wget tidak ada"
     return 1

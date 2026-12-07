@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.1
+- Deteksi game diberi waktu lebih lama (tunggu sampai 120 detik, batas request AI 90 detik) karena rute gratis Arkael AI lambat saat daftar aplikasi panjang.
+- Footer WebUI menampilkan versi yang benar (v1.2.1).
+
 ## v1.2.0
 - Semua AI kini lewat Arkael AI (gratis, tanpa token): Tanya AI, deteksi game, profil tuning, dan profil khusus tiap game.
 - Gemini dihapus total — tidak ada lagi kartu token di WebUI, tidak ada lagi kunci yang perlu diisi.

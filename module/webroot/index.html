@@ -427,7 +427,7 @@
     </div>
   </section>
 
-  <footer>Arkael Gaming AI &middot; v1.1.1</footer>
+  <footer>Arkael Gaming AI &middot; v1.2.1</footer>
 </div>
 
 <nav id="nav">
@@ -670,7 +670,7 @@ function renderDetected() {
 }
 function pollDetect() {
   api('detected').then(function(d) {
-    if (d.state === 'running' && detTries++ < 25) { detTimer = setTimeout(pollDetect, 3000); return; }
+    if (d.state === 'running' && detTries++ < 40) { detTimer = setTimeout(pollDetect, 3000); return; }
     $('detectBtn').disabled = false;
     if (d.state === 'done') {
       detected = d.games || [];
