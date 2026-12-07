@@ -439,7 +439,7 @@
     </div>
   </section>
 
-  <footer>Arkael Gaming AI &middot; v1.2.3</footer>
+  <footer>Arkael Gaming AI &middot; v1.2.4</footer>
 </div>
 
 <nav id="nav">
@@ -518,6 +518,8 @@ var I18N = {
     liveNow: "langsung",
     modeSelected: "Mode {m} dipilih, tuning berjalan...",
     tuningWait: "Tuning berjalan, tunggu beberapa detik...",
+    tuningDone: "Tuning selesai, profil Arkael AI diterapkan.",
+    tuningDoneDefault: "Tuning selesai, pakai profil bawaan (AI gagal).",
     failPrefix: "Gagal: ", unknownErr: "tidak diketahui",
     serverNoResp: "Server lokal tidak merespons.",
     serverNoRespAction: "Server lokal tidak merespons. Coba tombol Action di Magisk.",
@@ -599,6 +601,8 @@ var I18N = {
     liveNow: "live",
     modeSelected: "{m} mode selected, tuning...",
     tuningWait: "Tuning in progress, wait a few seconds...",
+    tuningDone: "Tuning done, Arkael AI profile applied.",
+    tuningDoneDefault: "Tuning done, using built-in profile (AI failed).",
     failPrefix: "Failed: ", unknownErr: "unknown",
     serverNoResp: "Local server did not respond.",
     serverNoRespAction: "Local server did not respond. Try the Action button in Magisk.",
@@ -674,6 +678,7 @@ document.querySelectorAll('nav button').forEach(function(b) {
 });
 
 /* ---------- Status ---------- */
+var lastTuneSeen = null, tuneWaiting = false, tunePrev = null;
 function tile(k, v, wide) {
   return '<div class="tile' + (wide ? ' wide' : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>';
 }
@@ -703,6 +708,14 @@ function renderStatus(d) {
   document.querySelectorAll('.mode-btn').forEach(function(b) {
     b.classList.toggle('active', b.getAttribute('data-mode') === d.mode);
   });
+  // Tune yang baru ditekan selesai bila last_tune berubah: ganti pesan
+  // "Tuning berjalan..." jadi "Tuning selesai...". Sebelumnya pesan itu
+  // tidak pernah dihapus renderStatus, jadi nyangkut selamanya.
+  if (tuneWaiting && d.last_tune && d.last_tune !== tunePrev) {
+    tuneWaiting = false;
+    say('modeMsg', d.source === 'arkael' ? t('tuningDone') : t('tuningDoneDefault'), true);
+  }
+  lastTuneSeen = d.last_tune || null;
 }
 function loadStatus() {
   api('status').then(renderStatus).catch(function() {
@@ -765,6 +778,7 @@ document.querySelectorAll('.mode-btn').forEach(function(b) {
     var mode = b.getAttribute('data-mode');
     api('set-mode', mode).then(function(d) {
       if (d.ok) {
+        tunePrev = lastTuneSeen; tuneWaiting = true;
         say('modeMsg', t('modeSelected').replace('{m}', modeName(mode)), true);
         document.querySelectorAll('.mode-btn').forEach(function(x) { x.classList.toggle('active', x === b); });
         setTimeout(loadStatus, 3000);
@@ -776,7 +790,7 @@ document.querySelectorAll('.mode-btn').forEach(function(b) {
 });
 $('tuneNow').addEventListener('click', function() {
   api('tune-now', '').then(function(d) {
-    if (d.ok) { say('modeMsg', t('tuningWait'), true); setTimeout(loadStatus, 5000); }
+    if (d.ok) { tunePrev = lastTuneSeen; tuneWaiting = true; say('modeMsg', t('tuningWait'), true); setTimeout(loadStatus, 5000); }
     else say('modeMsg', t('failPrefix') + (d.error || t('unknownErr')), false);
   }).catch(function() { say('modeMsg', t('serverNoRespAction'), false); });
 });

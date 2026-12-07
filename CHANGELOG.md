@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.4
+- Perbaikan bug pesan "Tuning berjalan..." yang nyangkut selamanya: renderStatus tidak pernah menghapus modeMsg. Sekarang pesan berubah jadi "Tuning selesai, profil Arkael AI diterapkan." begitu last_tune berubah (berlaku juga untuk ganti mode).
+- Tidak ada perubahan fitur lain.
+
 ## v1.2.3
 - Perbaikan bug tuning "Server mati": status.json kini ditulis ke file sementara lalu dipindah atomik, jadi WebUI tidak pernah membaca file yang kosong/setengah tertulis saat dua tune jalan bersamaan (log HP menunjukkan dua tune 7 detik berurutan).
 - Tidak ada perubahan fitur lain.
