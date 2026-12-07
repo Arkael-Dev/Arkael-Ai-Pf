@@ -347,6 +347,8 @@ apply_profile() {
 
 write_status() {
   # $1 = mode, $2 = source (arkael/default)
+  # Tulis ke file sementara lalu pindah atomik, supaya WebUI tidak pernah
+  # membaca status.json yang kosong/setengah tertulis saat dua tune jalan bersamaan.
   mkdir -p "$WEBROOT" 2>/dev/null
   local applied_json="" first=1
   for kv in $APPLIED; do
@@ -366,7 +368,8 @@ write_status() {
     echo "  \"ai\": \"arkael\","
     echo "  \"applied\": { $applied_json }"
     echo "}"
-  } > "$WEBROOT/status.json" 2>/dev/null || log "status.json gagal ditulis"
+  } > "$WEBROOT/status.json.tmp" 2>/dev/null || { log "status.json gagal ditulis"; return 1; }
+  mv "$WEBROOT/status.json.tmp" "$WEBROOT/status.json" 2>/dev/null || log "status.json gagal dipindah"
 }
 
 # Notifikasi kecil dengan ikon gamepad monokrom (ikon sistem otomatis diwarnai).

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.3
+- Perbaikan bug tuning "Server mati": status.json kini ditulis ke file sementara lalu dipindah atomik, jadi WebUI tidak pernah membaca file yang kosong/setengah tertulis saat dua tune jalan bersamaan (log HP menunjukkan dua tune 7 detik berurutan).
+- Tidak ada perubahan fitur lain.
+
 ## v1.2.2
 - WebUI dua bahasa (Indonesia/English): tombol ID/EN di atas, pilihan tersimpan di HP; jawaban Tanya AI ikut bahasa yang dipilih.
 - Deteksi game diperbaiki dari log HP: request Arkael AI gagal karena kehabisan waktu (rute gratis lambat saat daftar aplikasi panjang). Batas request jadi 120 detik, deteksi otomatis coba 2x kalau gagal, daftar aplikasi dibatasi 200, WebUI menunggu sampai 270 detik.
