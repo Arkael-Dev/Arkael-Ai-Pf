@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.5
+- Pesan tunggu tuning jujur + otomatis: "Tuning berjalan, tunggu sampai 2 menit..." dengan hitung mundur live (2:00 → 0:00) yang jalan sendiri tiap detik; bila lewat 2 menit jadi "Tuning masih berjalan...". Selama menunggu, status dicek otomatis tiap 5 detik, dan pesan berubah sendiri jadi "Tuning selesai..." begitu tune selesai.
+- Tidak ada perubahan fitur lain.
+
 ## v1.2.4
 - Perbaikan bug pesan "Tuning berjalan..." yang nyangkut selamanya: renderStatus tidak pernah menghapus modeMsg. Sekarang pesan berubah jadi "Tuning selesai, profil Arkael AI diterapkan." begitu last_tune berubah (berlaku juga untuk ganti mode).
 - Tidak ada perubahan fitur lain.

@@ -439,7 +439,7 @@
     </div>
   </section>
 
-  <footer>Arkael Gaming AI &middot; v1.2.4</footer>
+  <footer>Arkael Gaming AI &middot; v1.2.5</footer>
 </div>
 
 <nav id="nav">
@@ -517,7 +517,8 @@ var I18N = {
     onScreen: " - di layar: ",
     liveNow: "langsung",
     modeSelected: "Mode {m} dipilih, tuning berjalan...",
-    tuningWait: "Tuning berjalan, tunggu beberapa detik...",
+    tuningWait: "Tuning berjalan, tunggu sampai 2 menit...",
+    tuningWaitLong: "Tuning masih berjalan, tunggu sebentar lagi...",
     tuningDone: "Tuning selesai, profil Arkael AI diterapkan.",
     tuningDoneDefault: "Tuning selesai, pakai profil bawaan (AI gagal).",
     failPrefix: "Gagal: ", unknownErr: "tidak diketahui",
@@ -600,7 +601,8 @@ var I18N = {
     onScreen: " - on screen: ",
     liveNow: "live",
     modeSelected: "{m} mode selected, tuning...",
-    tuningWait: "Tuning in progress, wait a few seconds...",
+    tuningWait: "Tuning in progress, wait up to 2 minutes...",
+    tuningWaitLong: "Still tuning, wait a bit longer...",
     tuningDone: "Tuning done, Arkael AI profile applied.",
     tuningDoneDefault: "Tuning done, using built-in profile (AI failed).",
     failPrefix: "Failed: ", unknownErr: "unknown",
@@ -678,7 +680,20 @@ document.querySelectorAll('nav button').forEach(function(b) {
 });
 
 /* ---------- Status ---------- */
-var lastTuneSeen = null, tuneWaiting = false, tunePrev = null;
+var lastTuneSeen = null, tuneWaiting = false, tunePrev = null, tuneTimer = null, tuneRemain = 0;
+function stopTuneTimer() { if (tuneTimer) { clearInterval(tuneTimer); tuneTimer = null; } }
+function startTuneCountdown() {
+  stopTuneTimer();
+  tuneRemain = 120;
+  var tick = function() {
+    if (!tuneWaiting) { stopTuneTimer(); return; }
+    if (tuneRemain <= 0) { stopTuneTimer(); say('modeMsg', t('tuningWaitLong'), true); return; }
+    say('modeMsg', t('tuningWait') + ' ' + Math.floor(tuneRemain / 60) + ':' + ('0' + (tuneRemain % 60)).slice(-2), true);
+    tuneRemain--;
+  };
+  tick();
+  tuneTimer = setInterval(tick, 1000);
+}
 function tile(k, v, wide) {
   return '<div class="tile' + (wide ? ' wide' : '') + '"><div class="k">' + esc(k) + '</div><div class="v">' + esc(v) + '</div></div>';
 }
@@ -713,9 +728,13 @@ function renderStatus(d) {
   // tidak pernah dihapus renderStatus, jadi nyangkut selamanya.
   if (tuneWaiting && d.last_tune && d.last_tune !== tunePrev) {
     tuneWaiting = false;
+    stopTuneTimer();
     say('modeMsg', d.source === 'arkael' ? t('tuningDone') : t('tuningDoneDefault'), true);
   }
   lastTuneSeen = d.last_tune || null;
+  // Selama hitung mundur jalan, cek status tiap 5 detik supaya pesan
+  // berubah jadi "Tuning selesai" tidak lama setelah tune benar-benar selesai.
+  if (tuneWaiting && tuneTimer) setTimeout(loadStatus, 5000);
 }
 function loadStatus() {
   api('status').then(renderStatus).catch(function() {
@@ -778,7 +797,7 @@ document.querySelectorAll('.mode-btn').forEach(function(b) {
     var mode = b.getAttribute('data-mode');
     api('set-mode', mode).then(function(d) {
       if (d.ok) {
-        tunePrev = lastTuneSeen; tuneWaiting = true;
+        tunePrev = lastTuneSeen; tuneWaiting = true; stopTuneTimer();
         say('modeMsg', t('modeSelected').replace('{m}', modeName(mode)), true);
         document.querySelectorAll('.mode-btn').forEach(function(x) { x.classList.toggle('active', x === b); });
         setTimeout(loadStatus, 3000);
@@ -790,7 +809,7 @@ document.querySelectorAll('.mode-btn').forEach(function(b) {
 });
 $('tuneNow').addEventListener('click', function() {
   api('tune-now', '').then(function(d) {
-    if (d.ok) { tunePrev = lastTuneSeen; tuneWaiting = true; say('modeMsg', t('tuningWait'), true); setTimeout(loadStatus, 5000); }
+    if (d.ok) { tunePrev = lastTuneSeen; tuneWaiting = true; startTuneCountdown(); setTimeout(loadStatus, 5000); }
     else say('modeMsg', t('failPrefix') + (d.error || t('unknownErr')), false);
   }).catch(function() { say('modeMsg', t('serverNoRespAction'), false); });
 });
