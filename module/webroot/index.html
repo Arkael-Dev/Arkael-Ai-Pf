@@ -242,17 +242,29 @@
   nav button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   nav button.active { color: var(--accent-soft); }
   nav button.active svg { stroke: var(--accent2); filter: drop-shadow(0 0 6px rgba(168, 85, 247, .7)); }
+
+  /* Language switch */
+  .lang-switch { display: flex; justify-content: flex-end; padding: 12px 2px 0; gap: 6px; }
+  .lang-switch button {
+    font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 99px; cursor: pointer;
+    background: rgba(255,255,255,.05); border: 1px solid var(--border); color: var(--muted);
+  }
+  .lang-switch button.active { color: #fff; background: linear-gradient(135deg, #8b5cf6, #a855f7); border-color: transparent; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="lang-switch">
+    <button data-lang="id" class="active">ID</button>
+    <button data-lang="en">EN</button>
+  </div>
 
   <!-- ============ BERANDA ============ -->
   <section class="tab active" id="tab-home">
     <div class="hero">
       <div class="logo-ring"><img src="logo.png" alt="Arkael AI"></div>
       <h1>Arkael Gaming AI</h1>
-      <p>Tuning gaming otomatis dengan Arkael AI</p>
+      <p data-i18n="heroSub">Tuning gaming otomatis dengan Arkael AI</p>
       <div class="pills">
         <span class="pill" id="pillSource"><span class="dot"></span><span id="pillSourceTxt">Memuat...</span></span>
         <span class="pill ok" id="pillAI"><span class="dot"></span><span id="pillAITxt">Arkael AI</span></span>
@@ -262,24 +274,24 @@
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-        Mode Gaming
+        <span data-i18n="modeGaming">Mode Gaming</span>
       </h2>
       <div class="modes">
         <button class="mode-btn" data-mode="hemat">
           <svg viewBox="0 0 24 24"><path d="M12 22c4.5 0 8-3.4 8-8 0-5-4-8-8-12-4 4-8 7-8 12 0 4.6 3.5 8 8 8z"/><path d="M8 14a4 4 0 0 0 4 4"/></svg>
-          Hemat<small>Adem &amp; irit</small>
+          <span data-i18n="mode_hemat">Hemat</span><small data-i18n="mode_hemat_sub">Adem &amp; irit</small>
         </button>
         <button class="mode-btn" data-mode="seimbang">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-          Seimbang<small>Harian</small>
+          <span data-i18n="mode_seimbang">Seimbang</span><small data-i18n="mode_seimbang_sub">Harian</small>
         </button>
         <button class="mode-btn" data-mode="performa">
           <svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
-          Performa<small>Maksimal</small>
+          <span data-i18n="mode_performa">Performa</span><small data-i18n="mode_performa_sub">Maksimal</small>
         </button>
       </div>
       <button class="btn secondary" id="tuneNow">
-        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>Terapkan Sekarang
+        <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg><span data-i18n="tuneNow">Terapkan Sekarang</span>
       </button>
       <div class="msg" id="modeMsg"></div>
     </div>
@@ -287,24 +299,24 @@
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
-        Monitor Langsung
+        <span data-i18n="monitorLive">Monitor Langsung</span>
         <span class="right" id="liveAge"></span>
       </h2>
-      <div class="banner" id="liveBanner">Memuat...</div>
+      <div class="banner" id="liveBanner" data-i18n="loading">Memuat...</div>
       <div class="grid">
-        <div class="tile"><div class="k">Baterai</div><div class="v" id="lvBat">-</div><div class="bar"><i id="barBat"></i></div></div>
-        <div class="tile"><div class="k">Suhu</div><div class="v" id="lvTemp">-</div><div class="bar"><i id="barTemp"></i></div></div>
-        <div class="tile"><div class="k">RAM</div><div class="v" id="lvRam">-</div><div class="bar"><i id="barRam"></i></div></div>
-        <div class="tile"><div class="k">CPU</div><div class="v" id="lvCpu">-</div><div class="bar"><i id="barCpu"></i></div></div>
-        <div class="tile"><div class="k">Frekuensi CPU</div><div class="v" id="lvFreq">-</div></div>
-        <div class="tile"><div class="k">GPU</div><div class="v" id="lvGpu">-</div></div>
+        <div class="tile"><div class="k" data-i18n="tile_battery">Baterai</div><div class="v" id="lvBat">-</div><div class="bar"><i id="barBat"></i></div></div>
+        <div class="tile"><div class="k" data-i18n="tile_temp">Suhu</div><div class="v" id="lvTemp">-</div><div class="bar"><i id="barTemp"></i></div></div>
+        <div class="tile"><div class="k" data-i18n="tile_ram">RAM</div><div class="v" id="lvRam">-</div><div class="bar"><i id="barRam"></i></div></div>
+        <div class="tile"><div class="k" data-i18n="tile_cpu">CPU</div><div class="v" id="lvCpu">-</div><div class="bar"><i id="barCpu"></i></div></div>
+        <div class="tile"><div class="k" data-i18n="tile_freq">Frekuensi CPU</div><div class="v" id="lvFreq">-</div></div>
+        <div class="tile"><div class="k" data-i18n="tile_gpu">GPU</div><div class="v" id="lvGpu">-</div></div>
       </div>
     </div>
 
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/></svg>
-        Status
+        <span data-i18n="statusTitle">Status</span>
       </h2>
       <div id="status"><div class="skeleton">Memuat...</div></div>
     </div>
@@ -312,11 +324,11 @@
 
   <!-- ============ GAME ============ -->
   <section class="tab" id="tab-game">
-    <div class="page-title">Game<small>Masuk game, mode otomatis pindah ke Performa</small></div>
+    <div class="page-title"><span data-i18n="tabGame">Game</span><small data-i18n="tabGameSub">Masuk game, mode otomatis pindah ke Performa</small></div>
 
     <div class="card">
       <div class="opt">
-        <div class="t"><b>Auto Game Mode</b><span>Deteksi game yang dibuka, pakai profil game, lalu kembali normal saat ditutup.</span></div>
+        <div class="t"><b data-i18n="autoGameMode">Auto Game Mode</b><span data-i18n="autoGameModeDesc">Deteksi game yang dibuka, pakai profil game, lalu kembali normal saat ditutup.</span></div>
         <label class="sw"><input type="checkbox" data-set="auto_game"><i></i></label>
       </div>
     </div>
@@ -324,77 +336,77 @@
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 14h.01"/></svg>
-        Game kamu
+        <span data-i18n="yourGames">Game kamu</span>
       </h2>
       <div id="gameList"><div class="skeleton">Memuat...</div></div>
       <div class="msg" id="gameMsg"></div>
-      <p class="note">Tekan <b>Profil AI</b> supaya Arkael AI menyusun setelan khusus game itu sesuai spek HP-mu. Tanpa koneksi, dipakai profil Performa bawaan.</p>
+      <p class="note" data-i18n-html="gameNote">Tekan <b>Profil AI</b> supaya Arkael AI menyusun setelan khusus game itu sesuai spek HP-mu. Tanpa koneksi, dipakai profil Performa bawaan.</p>
     </div>
 
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-        Tambah game
+        <span data-i18n="addGame">Tambah game</span>
       </h2>
       <button class="btn" id="detectBtn" style="margin-top:0">
-        <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>Deteksi game dengan AI
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg><span data-i18n="detectBtn">Deteksi game dengan AI</span>
       </button>
       <div class="msg" id="detectMsg"></div>
       <div class="sug" id="detectList"></div>
       <div style="height:12px"></div>
-      <input type="text" id="appSearch" placeholder="Cari aplikasi terpasang (mis. mobile legends)" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input type="text" id="appSearch" data-i18n-ph="appSearchPh" placeholder="Cari aplikasi terpasang (mis. mobile legends)" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="results" id="appResults"></div>
     </div>
   </section>
 
   <!-- ============ CHAT ============ -->
   <section class="tab" id="tab-chat">
-    <div class="page-title">Tanya Arkael AI<small>AI membaca kondisi HP-mu saat kamu bertanya</small></div>
+    <div class="page-title"><span data-i18n="tabChat">Tanya Arkael AI</span><small data-i18n="tabChatSub">AI membaca kondisi HP-mu saat kamu bertanya</small></div>
     <div class="card">
       <div class="chat-box" id="chatBox">
-        <div class="bub ai">Halo! Aku bisa melihat kondisi HP-mu: baterai, suhu, RAM, CPU, aplikasi yang sedang dibuka, dan proses yang berat. Tanya apa saja, misalnya kenapa HP panas atau mode apa yang cocok.</div>
+        <div class="bub ai" data-i18n="chatHello">Halo! Aku bisa melihat kondisi HP-mu: baterai, suhu, RAM, CPU, aplikasi yang sedang dibuka, dan proses yang berat. Tanya apa saja, misalnya kenapa HP panas atau mode apa yang cocok.</div>
       </div>
       <div class="quick" id="quick">
-        <button>Cek kondisi HP-ku</button>
-        <button>Kenapa HP-ku panas?</button>
-        <button>Mode apa buat main sekarang?</button>
-        <button>Apa yang bikin berat?</button>
+        <button data-i18n="quick1">Cek kondisi HP-ku</button>
+        <button data-i18n="quick2">Kenapa HP-ku panas?</button>
+        <button data-i18n="quick3">Mode apa buat main sekarang?</button>
+        <button data-i18n="quick4">Apa yang bikin berat?</button>
       </div>
       <div class="chat-in">
-        <input type="text" id="chatIn" maxlength="250" placeholder="Tulis pertanyaan..." autocomplete="off">
+        <input type="text" id="chatIn" maxlength="250" data-i18n-ph="chatPh" placeholder="Tulis pertanyaan..." autocomplete="off">
         <button class="btn" id="chatSend" aria-label="Kirim"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
       </div>
-      <p class="note">Setiap pertanyaan mengirim ringkasan kondisi HP (model, baterai, suhu, RAM, CPU, nama aplikasi di layar, dan proses teratas) ke Arkael AI. AI hanya menjawab, tidak mengubah apa pun di HP.</p>
+      <p class="note" data-i18n="chatNote">Setiap pertanyaan mengirim ringkasan kondisi HP (model, baterai, suhu, RAM, CPU, nama aplikasi di layar, dan proses teratas) ke Arkael AI. AI hanya menjawab, tidak mengubah apa pun di HP.</p>
     </div>
   </section>
 
   <!-- ============ SETELAN ============ -->
   <section class="tab" id="tab-set">
-    <div class="page-title">Setelan</div>
+    <div class="page-title" data-i18n="tabSet">Setelan</div>
 
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
-        AI Arkael
+        <span data-i18n="aiArkael">AI Arkael</span>
       </h2>
-      <p class="note">Semua fitur AI (Tanya AI, deteksi game, profil tuning, profil tiap game) memakai Arkael AI — gratis, tanpa token, tanpa perlu isi apa pun. Buka tab Beranda lalu tekan <b>Terapkan Sekarang</b> untuk menyusun profil dengan AI.</p>
+      <p class="note" data-i18n-html="aiArkaelNote">Semua fitur AI (Tanya AI, deteksi game, profil tuning, profil tiap game) memakai Arkael AI — gratis, tanpa token, tanpa perlu isi apa pun. Buka tab Beranda lalu tekan <b>Terapkan Sekarang</b> untuk menyusun profil dengan AI.</p>
     </div>
 
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>
-        Suhu &amp; Baterai
+        <span data-i18n="tempBattery">Suhu &amp; Baterai</span>
       </h2>
       <div class="opt">
-        <div class="t"><b>Thermal guard</b><span>Kalau HP mulai panas, batas CPU diturunkan bertahap supaya tidak throttle mendadak.</span></div>
+        <div class="t"><b data-i18n="thermalGuard">Thermal guard</b><span data-i18n="thermalGuardDesc">Kalau HP mulai panas, batas CPU diturunkan bertahap supaya tidak throttle mendadak.</span></div>
         <label class="sw"><input type="checkbox" data-set="thermal_guard"><i></i></label>
       </div>
       <div class="range">
-        <label><span>Mulai membatasi di suhu baterai</span><b id="limitVal">44&deg;C</b></label>
+        <label><span data-i18n="tempLimitLabel">Mulai membatasi di suhu baterai</span><b id="limitVal">44&deg;C</b></label>
         <input type="range" id="tempLimit" min="38" max="50" step="1" value="44">
       </div>
       <div class="opt" style="margin-top:12px">
-        <div class="t"><b>Hemat otomatis</b><span>Baterai 15% ke bawah dan tidak mengisi daya: pindah ke mode Hemat.</span></div>
+        <div class="t"><b data-i18n="autoHemat">Hemat otomatis</b><span data-i18n="autoHematDesc">Baterai 15% ke bawah dan tidak mengisi daya: pindah ke mode Hemat.</span></div>
         <label class="sw"><input type="checkbox" data-set="auto_hemat"><i></i></label>
       </div>
     </div>
@@ -402,44 +414,232 @@
     <div class="card">
       <h2>
         <svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>
-        Booster saat game dibuka
+        <span data-i18n="boosterTitle">Booster saat game dibuka</span>
       </h2>
       <div class="opt">
-        <div class="t"><b>Bersihkan cache RAM</b><span>Melepas cache sistem supaya RAM lega.</span></div>
+        <div class="t"><b data-i18n="boosterRam">Bersihkan cache RAM</b><span data-i18n="boosterRamDesc">Melepas cache sistem supaya RAM lega.</span></div>
         <label class="sw"><input type="checkbox" data-set="booster_ram"><i></i></label>
       </div>
       <div class="opt">
-        <div class="t"><b>Tutup aplikasi latar</b><span>Menutup proses cache yang aman ditutup.</span></div>
+        <div class="t"><b data-i18n="boosterKill">Tutup aplikasi latar</b><span data-i18n="boosterKillDesc">Menutup proses cache yang aman ditutup.</span></div>
         <label class="sw"><input type="checkbox" data-set="booster_kill"><i></i></label>
       </div>
       <div class="opt">
-        <div class="t"><b>Jangan ganggu</b><span>Aktif selama main, dimatikan lagi setelah keluar game.</span></div>
+        <div class="t"><b data-i18n="boosterDnd">Jangan ganggu</b><span data-i18n="boosterDndDesc">Aktif selama main, dimatikan lagi setelah keluar game.</span></div>
         <label class="sw"><input type="checkbox" data-set="booster_dnd"><i></i></label>
       </div>
     </div>
 
     <div class="card">
       <div class="opt">
-        <div class="t"><b>Notifikasi</b><span>Info kecil saat Game Mode mulai/selesai dan saat HP terlalu panas.</span></div>
+        <div class="t"><b data-i18n="notif">Notifikasi</b><span data-i18n="notifDesc">Info kecil saat Game Mode mulai/selesai dan saat HP terlalu panas.</span></div>
         <label class="sw"><input type="checkbox" data-set="notif"><i></i></label>
       </div>
       <div class="msg" id="setMsg"></div>
     </div>
   </section>
 
-  <footer>Arkael Gaming AI &middot; v1.2.1</footer>
+  <footer>Arkael Gaming AI &middot; v1.2.2</footer>
 </div>
 
 <nav id="nav">
-  <button data-tab="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg>Beranda</button>
-  <button data-tab="game"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 14h.01"/></svg>Game</button>
-  <button data-tab="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Tanya AI</button>
-  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Setelan</button>
+  <button data-tab="home" class="active"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/></svg><span data-i18n="navHome">Beranda</span></button>
+  <button data-tab="game"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11h.01M18 14h.01"/></svg><span data-i18n="navGame">Game</span></button>
+  <button data-tab="chat"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span data-i18n="navChat">Tanya AI</span></button>
+  <button data-tab="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-i18n="navSet">Setelan</span></button>
 </nav>
 
 <script>
 var API = 'http://127.0.0.1:8765/cgi-bin/api.sh';
 var $ = function(id) { return document.getElementById(id); };
+
+/* ---------- Bahasa / Language ---------- */
+var I18N = {
+  id: {
+    heroSub: "Tuning gaming otomatis dengan Arkael AI",
+    modeGaming: "Mode Gaming",
+    mode_hemat: "Hemat", mode_hemat_sub: "Adem & irit",
+    mode_seimbang: "Seimbang", mode_seimbang_sub: "Harian",
+    mode_performa: "Performa", mode_performa_sub: "Maksimal",
+    tuneNow: "Terapkan Sekarang",
+    monitorLive: "Monitor Langsung",
+    tile_battery: "Baterai", tile_temp: "Suhu", tile_ram: "RAM",
+    tile_cpu: "CPU", tile_freq: "Frekuensi CPU", tile_gpu: "GPU",
+    statusTitle: "Status",
+    tabGame: "Game",
+    tabGameSub: "Masuk game, mode otomatis pindah ke Performa",
+    autoGameMode: "Auto Game Mode",
+    autoGameModeDesc: "Deteksi game yang dibuka, pakai profil game, lalu kembali normal saat ditutup.",
+    yourGames: "Game kamu",
+    gameNote: "Tekan <b>Profil AI</b> supaya Arkael AI menyusun setelan khusus game itu sesuai spek HP-mu. Tanpa koneksi, dipakai profil Performa bawaan.",
+    addGame: "Tambah game",
+    detectBtn: "Deteksi game dengan AI",
+    appSearchPh: "Cari aplikasi terpasang (mis. mobile legends)",
+    tabChat: "Tanya Arkael AI",
+    tabChatSub: "AI membaca kondisi HP-mu saat kamu bertanya",
+    chatHello: "Halo! Aku bisa melihat kondisi HP-mu: baterai, suhu, RAM, CPU, aplikasi yang sedang dibuka, dan proses yang berat. Tanya apa saja, misalnya kenapa HP panas atau mode apa yang cocok.",
+    quick1: "Cek kondisi HP-ku",
+    quick2: "Kenapa HP-ku panas?",
+    quick3: "Mode apa buat main sekarang?",
+    quick4: "Apa yang bikin berat?",
+    chatPh: "Tulis pertanyaan...",
+    chatNote: "Setiap pertanyaan mengirim ringkasan kondisi HP (model, baterai, suhu, RAM, CPU, nama aplikasi di layar, dan proses teratas) ke Arkael AI. AI hanya menjawab, tidak mengubah apa pun di HP.",
+    tabSet: "Setelan",
+    aiArkael: "AI Arkael",
+    aiArkaelNote: "Semua fitur AI (Tanya AI, deteksi game, profil tuning, profil tiap game) memakai Arkael AI — gratis, tanpa token, tanpa perlu isi apa pun. Buka tab Beranda lalu tekan <b>Terapkan Sekarang</b> untuk menyusun profil dengan AI.",
+    tempBattery: "Suhu & Baterai",
+    thermalGuard: "Thermal guard",
+    thermalGuardDesc: "Kalau HP mulai panas, batas CPU diturunkan bertahap supaya tidak throttle mendadak.",
+    tempLimitLabel: "Mulai membatasi di suhu baterai",
+    autoHemat: "Hemat otomatis",
+    autoHematDesc: "Baterai 15% ke bawah dan tidak mengisi daya: pindah ke mode Hemat.",
+    boosterTitle: "Booster saat game dibuka",
+    boosterRam: "Bersihkan cache RAM",
+    boosterRamDesc: "Melepas cache sistem supaya RAM lega.",
+    boosterKill: "Tutup aplikasi latar",
+    boosterKillDesc: "Menutup proses cache yang aman ditutup.",
+    boosterDnd: "Jangan ganggu",
+    boosterDndDesc: "Aktif selama main, dimatikan lagi setelah keluar game.",
+    notif: "Notifikasi",
+    notifDesc: "Info kecil saat Game Mode mulai/selesai dan saat HP terlalu panas.",
+    navHome: "Beranda", navGame: "Game", navChat: "Tanya AI", navSet: "Setelan",
+    loading: "Memuat...",
+    modeActive: "Mode aktif",
+    lastTune: "Tuning terakhir: ",
+    pillArkael: "Profil Arkael AI", pillDefault: "Profil bawaan", pillAIActive: "Arkael AI aktif",
+    serverDown: "Server mati",
+    serverNotRunning: "Server lokal belum jalan. Reboot HP atau jalankan ulang modul.",
+    daemonDown: "Daemon belum jalan. Reboot HP setelah memasang modul.",
+    charging: "mengisi", unreadable: "tidak terbaca",
+    hotBanner: "HP panas: CPU dibatasi level {n} dari 3",
+    gameBanner: "Game Mode aktif: ",
+    standbyBanner: "Siaga, mode {m}",
+    onScreen: " - di layar: ",
+    liveNow: "langsung",
+    modeSelected: "Mode {m} dipilih, tuning berjalan...",
+    tuningWait: "Tuning berjalan, tunggu beberapa detik...",
+    failPrefix: "Gagal: ", unknownErr: "tidak diketahui",
+    serverNoResp: "Server lokal tidak merespons.",
+    serverNoRespAction: "Server lokal tidak merespons. Coba tombol Action di Magisk.",
+    noGames: "Belum ada game. Tambahkan dari bawah.",
+    badgeAI: "Profil AI", badgeDef: "Bawaan", badgeNone: "Belum",
+    generating: "Menyusun...", profileAIBtn: "Profil AI", removeBtn: "Hapus",
+    genProfileWait: "Arkael AI menyusun profil, tunggu sekitar 10-30 detik...",
+    addedSuffix: " ditambahkan.",
+    noMatch: "Tidak ada yang cocok.",
+    addAll: "Tambah semua",
+    allAdded: "Semua game ditambahkan.",
+    detectFound: "AI menemukan {n} game:",
+    detectNone: "AI tidak menemukan game di HP-mu.",
+    detectFail: "Gagal mendeteksi. Cek koneksi internet.",
+    detectChecking: "AI memeriksa aplikasi terpasang...",
+    chatTyping: "Membaca kondisi HP-mu...",
+    saved: "Tersimpan.", saveFail: "Gagal menyimpan."
+  },
+  en: {
+    heroSub: "Automatic gaming tuning with Arkael AI",
+    modeGaming: "Game Mode",
+    mode_hemat: "Battery saver", mode_hemat_sub: "Cool & efficient",
+    mode_seimbang: "Balanced", mode_seimbang_sub: "Daily",
+    mode_performa: "Performance", mode_performa_sub: "Maximum",
+    tuneNow: "Apply Now",
+    monitorLive: "Live Monitor",
+    tile_battery: "Battery", tile_temp: "Temp", tile_ram: "RAM",
+    tile_cpu: "CPU", tile_freq: "CPU frequency", tile_gpu: "GPU",
+    statusTitle: "Status",
+    tabGame: "Games",
+    tabGameSub: "Open a game and the mode switches to Performance automatically",
+    autoGameMode: "Auto Game Mode",
+    autoGameModeDesc: "Detects an opened game, applies its game profile, then returns to normal when closed.",
+    yourGames: "Your games",
+    gameNote: "Tap <b>AI profile</b> so Arkael AI can build settings tailored to that game for your phone. Without a connection, the built-in Performance profile is used.",
+    addGame: "Add game",
+    detectBtn: "Detect games with AI",
+    appSearchPh: "Search installed apps (e.g. mobile legends)",
+    tabChat: "Ask Arkael AI",
+    tabChatSub: "The AI reads your phone status as you ask",
+    chatHello: "Hi! I can see your phone's condition: battery, temperature, RAM, CPU, the app on screen, and heavy processes. Ask anything, like why your phone gets hot or which mode fits best.",
+    quick1: "Check my phone's condition",
+    quick2: "Why is my phone hot?",
+    quick3: "Which mode should I play with now?",
+    quick4: "What is slowing it down?",
+    chatPh: "Type a question...",
+    chatNote: "Every question sends a summary of your phone status (model, battery, temperature, RAM, CPU, on-screen app, and top processes) to Arkael AI. The AI only answers — it changes nothing on your phone.",
+    tabSet: "Settings",
+    aiArkael: "Arkael AI",
+    aiArkaelNote: "All AI features (Ask AI, game detection, tuning profiles, per-game profiles) use Arkael AI — free, no token, nothing to fill in. Open the Home tab and tap <b>Apply Now</b> to build a profile with AI.",
+    tempBattery: "Temperature & Battery",
+    thermalGuard: "Thermal guard",
+    thermalGuardDesc: "When your phone starts heating up, the CPU limit is lowered gradually to avoid sudden throttling.",
+    tempLimitLabel: "Start limiting at battery temperature",
+    autoHemat: "Auto battery saver",
+    autoHematDesc: "At 15% battery or below and not charging: switch to Battery saver mode.",
+    boosterTitle: "Booster when a game opens",
+    boosterRam: "Clear RAM cache",
+    boosterRamDesc: "Frees system cache so RAM has room.",
+    boosterKill: "Close background apps",
+    boosterKillDesc: "Closes cached processes that are safe to close.",
+    boosterDnd: "Do not disturb",
+    boosterDndDesc: "On while playing, off again after leaving the game.",
+    notif: "Notifications",
+    notifDesc: "A small notice when Game Mode starts/ends and when the phone gets too hot.",
+    navHome: "Home", navGame: "Games", navChat: "Ask AI", navSet: "Settings",
+    loading: "Loading...",
+    modeActive: "Active mode",
+    lastTune: "Last tuned: ",
+    pillArkael: "Arkael AI profile", pillDefault: "Built-in profile", pillAIActive: "Arkael AI active",
+    serverDown: "Server down",
+    serverNotRunning: "Local server is not running. Reboot your phone or restart the module.",
+    daemonDown: "Daemon is not running. Reboot your phone after installing the module.",
+    charging: "charging", unreadable: "unreadable",
+    hotBanner: "Phone is hot: CPU limited to level {n} of 3",
+    gameBanner: "Game Mode active: ",
+    standbyBanner: "Standby, {m} mode",
+    onScreen: " - on screen: ",
+    liveNow: "live",
+    modeSelected: "{m} mode selected, tuning...",
+    tuningWait: "Tuning in progress, wait a few seconds...",
+    failPrefix: "Failed: ", unknownErr: "unknown",
+    serverNoResp: "Local server did not respond.",
+    serverNoRespAction: "Local server did not respond. Try the Action button in Magisk.",
+    noGames: "No games yet. Add one below.",
+    badgeAI: "AI profile", badgeDef: "Built-in", badgeNone: "None",
+    generating: "Generating...", profileAIBtn: "AI profile", removeBtn: "Remove",
+    genProfileWait: "Arkael AI is generating the profile, wait about 10-30 seconds...",
+    addedSuffix: " added.",
+    noMatch: "No matches.",
+    addAll: "Add all",
+    allAdded: "All games added.",
+    detectFound: "AI found {n} games:",
+    detectNone: "AI found no games on your phone.",
+    detectFail: "Detection failed. Check your internet connection.",
+    detectChecking: "AI is checking installed apps...",
+    chatTyping: "Reading your phone status...",
+    saved: "Saved.", saveFail: "Failed to save."
+  }
+};
+var lang = 'id';
+try { lang = localStorage.getItem('arkael.lang') || 'id'; } catch (e) {}
+if (lang !== 'en') lang = 'id';
+function t(k) { return (I18N[lang] && I18N[lang][k]) || I18N.id[k] || k; }
+function modeName(m) { return t('mode_' + m); }
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(function(el) { el.textContent = t(el.getAttribute('data-i18n')); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(function(el) { el.setAttribute('placeholder', t(el.getAttribute('data-i18n-ph'))); });
+  document.querySelectorAll('[data-i18n-html]').forEach(function(el) { el.innerHTML = t(el.getAttribute('data-i18n-html')); });
+  document.querySelectorAll('.lang-switch button').forEach(function(b) { b.classList.toggle('active', b.getAttribute('data-lang') === lang); });
+  loadStatus(); loadLive();
+  if (curTab === 'game') loadGames();
+}
+function setLang(l) {
+  lang = (l === 'en') ? 'en' : 'id';
+  try { localStorage.setItem('arkael.lang', lang); } catch (e) {}
+  applyLang();
+}
+document.querySelectorAll('.lang-switch button').forEach(function(b) {
+  b.addEventListener('click', function() { setLang(b.getAttribute('data-lang')); });
+});
 function esc(s) {
   return String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -483,9 +683,9 @@ function renderStatus(d) {
   h += tile('Chipset', d.soc || '-');
   h += tile('RAM', d.ram_gb != null ? d.ram_gb + ' GB' : '-');
   h += tile('Android', d.android || '-');
-  h += tile('Mode aktif', d.mode || '-');
+  h += tile(t('modeActive'), d.mode ? modeName(d.mode) : '-');
   h += '</div>';
-  h += '<div class="meta">Tuning terakhir: <b>' + esc(d.last_tune || '-') + '</b></div>';
+  h += '<div class="meta">' + t('lastTune') + '<b>' + esc(d.last_tune || '-') + '</b></div>';
   if (d.applied) {
     var keys = Object.keys(d.applied);
     if (keys.length) {
@@ -497,9 +697,9 @@ function renderStatus(d) {
   $('status').innerHTML = h;
   var ai = d.source === 'arkael';
   $('pillSource').className = 'pill ' + (ai ? 'ok' : 'warn');
-  $('pillSourceTxt').textContent = ai ? 'Profil Arkael AI' : 'Profil bawaan';
+  $('pillSourceTxt').textContent = ai ? t('pillArkael') : t('pillDefault');
   $('pillAI').className = 'pill ok';
-  $('pillAITxt').textContent = 'Arkael AI aktif';
+  $('pillAITxt').textContent = t('pillAIActive');
   document.querySelectorAll('.mode-btn').forEach(function(b) {
     b.classList.toggle('active', b.getAttribute('data-mode') === d.mode);
   });
@@ -507,8 +707,8 @@ function renderStatus(d) {
 function loadStatus() {
   api('status').then(renderStatus).catch(function() {
     fetch('status.json').then(function(r) { return r.json(); }).then(renderStatus).catch(function() {
-      $('status').innerHTML = '<div class="skeleton">Server lokal belum jalan. Reboot HP atau jalankan ulang modul.</div>';
-      $('pillSourceTxt').textContent = 'Server mati';
+      $('status').innerHTML = '<div class="skeleton">' + t('serverNotRunning') + '</div>';
+      $('pillSourceTxt').textContent = t('serverDown');
       $('pillSource').className = 'pill err';
     });
   });
@@ -524,14 +724,14 @@ function renderLive(res) {
   var b = $('liveBanner');
   if (!res || !res.alive || !res.data) {
     b.className = 'banner off';
-    b.textContent = 'Daemon belum jalan. Reboot HP setelah memasang modul.';
+    b.textContent = t('daemonDown');
     $('liveAge').textContent = '';
     return;
   }
   var d = res.data;
   var temp = d.bat_temp / 10;
   var ramUsed = d.ram_total - d.ram_avail;
-  $('lvBat').innerHTML = d.battery + '%' + (d.charging ? ' <small>mengisi</small>' : '');
+  $('lvBat').innerHTML = d.battery + '%' + (d.charging ? ' <small>' + t('charging') + '</small>' : '');
   setBar('barBat', d.battery, d.battery <= 15 && !d.charging);
   $('lvTemp').innerHTML = temp.toFixed(1) + '&deg;C <small>SoC ' + (d.soc_temp / 10).toFixed(0) + '&deg;</small>';
   setBar('barTemp', (temp - 25) / (50 - 25) * 100, temp >= d.temp_limit);
@@ -540,18 +740,18 @@ function renderLive(res) {
   $('lvCpu').innerHTML = d.cpu_load + '%';
   setBar('barCpu', d.cpu_load, d.cpu_load > 90);
   $('lvFreq').innerHTML = (d.cpu_mhz && d.cpu_mhz.length ? d.cpu_mhz.join(' / ') : '-') + ' <small>MHz</small>';
-  $('lvGpu').innerHTML = d.gpu_mhz ? d.gpu_mhz + ' <small>MHz</small>' : '<small>tidak terbaca</small>';
+  $('lvGpu').innerHTML = d.gpu_mhz ? d.gpu_mhz + ' <small>MHz</small>' : '<small>' + t('unreadable') + '</small>';
   if (d.thermal_level > 0 && d.guard) {
     b.className = 'banner hot';
-    b.textContent = 'HP panas: CPU dibatasi level ' + d.thermal_level + ' dari 3';
+    b.textContent = t('hotBanner').replace('{n}', d.thermal_level);
   } else if (d.in_game) {
     b.className = 'banner game';
-    b.textContent = 'Game Mode aktif: ' + shortName(d.fg);
+    b.textContent = t('gameBanner') + shortName(d.fg);
   } else {
     b.className = 'banner';
-    b.textContent = 'Siaga, mode ' + d.eff_mode + (d.fg ? ' - di layar: ' + shortName(d.fg) : '');
+    b.textContent = t('standbyBanner').replace('{m}', modeName(d.eff_mode)) + (d.fg ? t('onScreen') + shortName(d.fg) : '');
   }
-  $('liveAge').textContent = 'langsung';
+  $('liveAge').textContent = t('liveNow');
 }
 function loadLive() {
   api('live').then(renderLive).catch(function() { renderLive(null); });
@@ -565,20 +765,20 @@ document.querySelectorAll('.mode-btn').forEach(function(b) {
     var mode = b.getAttribute('data-mode');
     api('set-mode', mode).then(function(d) {
       if (d.ok) {
-        say('modeMsg', 'Mode ' + mode + ' dipilih, tuning berjalan...', true);
+        say('modeMsg', t('modeSelected').replace('{m}', modeName(mode)), true);
         document.querySelectorAll('.mode-btn').forEach(function(x) { x.classList.toggle('active', x === b); });
         setTimeout(loadStatus, 3000);
       } else {
-        say('modeMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
+        say('modeMsg', t('failPrefix') + (d.error || t('unknownErr')), false);
       }
-    }).catch(function() { say('modeMsg', 'Server lokal tidak merespons. Coba tombol Action di Magisk.', false); });
+    }).catch(function() { say('modeMsg', t('serverNoRespAction'), false); });
   });
 });
 $('tuneNow').addEventListener('click', function() {
   api('tune-now', '').then(function(d) {
-    if (d.ok) { say('modeMsg', 'Tuning berjalan, tunggu beberapa detik...', true); setTimeout(loadStatus, 5000); }
-    else say('modeMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
-  }).catch(function() { say('modeMsg', 'Server lokal tidak merespons. Coba tombol Action di Magisk.', false); });
+    if (d.ok) { say('modeMsg', t('tuningWait'), true); setTimeout(loadStatus, 5000); }
+    else say('modeMsg', t('failPrefix') + (d.error || t('unknownErr')), false);
+  }).catch(function() { say('modeMsg', t('serverNoRespAction'), false); });
 });
 
 /* ---------- Game ---------- */
@@ -587,25 +787,25 @@ function renderGames(d) {
   myGames = (d.games || []);
   var h = '', busy = false;
   if (!myGames.length) {
-    h = '<div class="skeleton">Belum ada game. Tambahkan dari bawah.</div>';
+    h = '<div class="skeleton">' + t('noGames') + '</div>';
   }
   myGames.forEach(function(g) {
-    var badge = g.profile === 'arkael' ? '<span class="badge ai">Profil AI</span>'
-              : g.profile === 'default' ? '<span class="badge def">Bawaan</span>'
-              : '<span class="badge none">Belum</span>';
+    var badge = g.profile === 'arkael' ? '<span class="badge ai">' + t('badgeAI') + '</span>'
+              : g.profile === 'default' ? '<span class="badge def">' + t('badgeDef') + '</span>'
+              : '<span class="badge none">' + t('badgeNone') + '</span>';
     if (g.busy) busy = true;
     h += '<div class="row"><div class="info"><div class="name">' + esc(shortName(g.pkg)) + badge + '</div>' +
          '<div class="sub">' + esc(g.note ? g.note : g.pkg) + '</div></div>' +
-         '<div class="acts"><button class="sbtn" data-gen="' + esc(g.pkg) + '"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? 'Menyusun...' : 'Profil AI') + '</button>' +
-         '<button class="sbtn danger" data-del="' + esc(g.pkg) + '">Hapus</button></div></div>';
+         '<div class="acts"><button class="sbtn" data-gen="' + esc(g.pkg) + '"' + (g.busy ? ' disabled' : '') + '>' + (g.busy ? t('generating') : t('profileAIBtn')) + '</button>' +
+         '<button class="sbtn danger" data-del="' + esc(g.pkg) + '">' + t('removeBtn') + '</button></div></div>';
   });
   $('gameList').innerHTML = h;
   $('gameList').querySelectorAll('[data-gen]').forEach(function(b) {
     b.addEventListener('click', function() {
       api('gen-game', b.getAttribute('data-gen')).then(function(r) {
-        if (r.ok) { say('gameMsg', 'Arkael AI menyusun profil, tunggu sekitar 10-30 detik...', true); b.disabled = true; pollGames(); }
-        else say('gameMsg', 'Gagal: ' + (r.error || ''), false);
-      }).catch(function() { say('gameMsg', 'Server lokal tidak merespons.', false); });
+        if (r.ok) { say('gameMsg', t('genProfileWait'), true); b.disabled = true; pollGames(); }
+        else say('gameMsg', t('failPrefix') + (r.error || ''), false);
+      }).catch(function() { say('gameMsg', t('serverNoResp'), false); });
     });
   });
   $('gameList').querySelectorAll('[data-del]').forEach(function(b) {
@@ -617,7 +817,7 @@ function renderGames(d) {
 }
 function loadGames() {
   api('games').then(renderGames).catch(function() {
-    $('gameList').innerHTML = '<div class="skeleton">Server lokal tidak merespons.</div>';
+    $('gameList').innerHTML = '<div class="skeleton">' + t('serverNoResp') + '</div>';
   });
 }
 function pollGames() {
@@ -626,8 +826,8 @@ function pollGames() {
 }
 function addGame(pkg) {
   return api('add-game', pkg).then(function(r) {
-    if (!r.ok) say('gameMsg', 'Gagal: ' + (r.error || ''), false);
-    else say('gameMsg', shortName(pkg) + ' ditambahkan.', true);
+    if (!r.ok) say('gameMsg', t('failPrefix') + (r.error || ''), false);
+    else say('gameMsg', shortName(pkg) + t('addedSuffix'), true);
     return api('games').then(function(d) { renderGames(d); renderAppResults(); renderDetected(); });
   });
 }
@@ -639,7 +839,7 @@ function renderAppResults() {
   var have = myGames.map(function(g) { return g.pkg; });
   var list = appCache.filter(function(p) { return p.toLowerCase().indexOf(q) >= 0 && have.indexOf(p) < 0; }).slice(0, 25);
   box.innerHTML = list.length ? list.map(function(p) { return '<button data-add="' + esc(p) + '">+ ' + esc(p) + '</button>'; }).join('')
-                              : '<div class="skeleton">Tidak ada yang cocok.</div>';
+                              : '<div class="skeleton">' + t('noMatch') + '</div>';
   box.querySelectorAll('[data-add]').forEach(function(b) {
     b.addEventListener('click', function() { addGame(b.getAttribute('data-add')); });
   });
@@ -657,35 +857,35 @@ function renderDetected() {
   var box = $('detectList');
   if (!list.length) { box.innerHTML = ''; return; }
   box.innerHTML = list.map(function(p) { return '<button data-add="' + esc(p) + '">+ ' + esc(shortName(p)) + '</button>'; }).join('') +
-                  (list.length > 1 ? '<button data-all="1">Tambah semua</button>' : '');
+                  (list.length > 1 ? '<button data-all="1">' + t('addAll') + '</button>' : '');
   box.querySelectorAll('[data-add]').forEach(function(b) {
     b.addEventListener('click', function() { addGame(b.getAttribute('data-add')); });
   });
   var all = box.querySelector('[data-all]');
   if (all) all.addEventListener('click', function() {
     list.reduce(function(pr, p) { return pr.then(function() { return api('add-game', p); }); }, Promise.resolve())
-      .then(function() { say('gameMsg', 'Semua game ditambahkan.', true); return api('games'); })
+      .then(function() { say('gameMsg', t('allAdded'), true); return api('games'); })
       .then(function(d) { renderGames(d); renderDetected(); });
   });
 }
 function pollDetect() {
   api('detected').then(function(d) {
-    if (d.state === 'running' && detTries++ < 40) { detTimer = setTimeout(pollDetect, 3000); return; }
+    if (d.state === 'running' && detTries++ < 90) { detTimer = setTimeout(pollDetect, 3000); return; }
     $('detectBtn').disabled = false;
     if (d.state === 'done') {
       detected = d.games || [];
-      say('detectMsg', detected.length ? 'AI menemukan ' + detected.length + ' game:' : 'AI tidak menemukan game di HP-mu.', true);
+      say('detectMsg', detected.length ? t('detectFound').replace('{n}', detected.length) : t('detectNone'), true);
       renderDetected();
     } else {
-      say('detectMsg', 'Gagal mendeteksi. Cek koneksi internet.', false);
+      say('detectMsg', t('detectFail'), false);
     }
-  }).catch(function() { $('detectBtn').disabled = false; say('detectMsg', 'Server lokal tidak merespons.', false); });
+  }).catch(function() { $('detectBtn').disabled = false; say('detectMsg', t('serverNoResp'), false); });
 }
 $('detectBtn').addEventListener('click', function() {
   $('detectBtn').disabled = true; detTries = 0; detected = []; $('detectList').innerHTML = '';
-  say('detectMsg', 'AI memeriksa aplikasi terpasang...', true);
+  say('detectMsg', t('detectChecking'), true);
   api('detect-start', '').then(function() { detTimer = setTimeout(pollDetect, 3000); })
-    .catch(function() { $('detectBtn').disabled = false; say('detectMsg', 'Server lokal tidak merespons.', false); });
+    .catch(function() { $('detectBtn').disabled = false; say('detectMsg', t('serverNoResp'), false); });
 });
 
 /* ---------- Chat ---------- */
@@ -708,12 +908,12 @@ function ask(text) {
   addBub('me', esc(text));
   $('chatIn').value = '';
   $('quick').style.display = 'none';
-  var t = addBub('ai typing', 'Membaca kondisi HP-mu...');
-  api('chat', text).then(function(d) {
-    t.className = 'bub ai' + (d.ok ? '' : ' err');
-    t.innerHTML = d.ok ? fmt(d.answer) : esc(d.error || 'Gagal');
+  var bub = addBub('ai typing', t('chatTyping'));
+  api('chat&lang=' + lang, text).then(function(d) {
+    bub.className = 'bub ai' + (d.ok ? '' : ' err');
+    bub.innerHTML = d.ok ? fmt(d.answer) : esc(d.error || t('unknownErr'));
   }).catch(function() {
-    t.className = 'bub ai err'; t.textContent = 'Server lokal tidak merespons.';
+    bub.className = 'bub ai err'; bub.textContent = t('serverNoResp');
   }).then(function() {
     chatBusy = false; $('chatSend').disabled = false;
     $('chatBox').scrollTop = $('chatBox').scrollHeight;
@@ -730,13 +930,13 @@ function loadSettings() {
   api('get-settings').then(function(s) {
     document.querySelectorAll('[data-set]').forEach(function(c) { c.checked = s[c.getAttribute('data-set')] === 1; });
     $('tempLimit').value = s.temp_limit; $('limitVal').innerHTML = s.temp_limit + '&deg;C';
-  }).catch(function() { say('setMsg', 'Server lokal tidak merespons.', false); });
+  }).catch(function() { say('setMsg', t('serverNoResp'), false); });
 }
 function saveSetting(k, v) {
   api('set-setting', k + '=' + v).then(function(d) {
-    if (d.ok) say('setMsg', 'Tersimpan.', true);
-    else { say('setMsg', 'Gagal menyimpan.', false); loadSettings(); }
-  }).catch(function() { say('setMsg', 'Server lokal tidak merespons.', false); });
+    if (d.ok) say('setMsg', t('saved'), true);
+    else { say('setMsg', t('saveFail'), false); loadSettings(); }
+  }).catch(function() { say('setMsg', t('serverNoResp'), false); });
 }
 document.querySelectorAll('[data-set]').forEach(function(c) {
   c.addEventListener('change', function() { saveSetting(c.getAttribute('data-set'), c.checked ? 1 : 0); });
@@ -744,8 +944,7 @@ document.querySelectorAll('[data-set]').forEach(function(c) {
 $('tempLimit').addEventListener('input', function() { $('limitVal').innerHTML = this.value + '&deg;C'; });
 $('tempLimit').addEventListener('change', function() { saveSetting('temp_limit', this.value); });
 
-loadStatus();
-loadLive();
+applyLang();
 </script>
 </body>
 </html>

@@ -218,21 +218,23 @@ parse_profile() {
 # $1 = teks prompt, $2 = file untuk JSON balasan mentah. Return 0 bila ada balasan berisi content.
 ARKAEL_URL="https://arkaelcliper.us.ci/v1/chat/completions"
 arkael_request() {
-  local ESC BODY ERR
+  local ESC BODY ERR RC SZ
   ESC=$(jesc_ml "$1")
   BODY="{\"model\":\"arkael-ai\",\"messages\":[{\"role\":\"user\",\"content\":\"$ESC\"}]}"
   : > "$2"
+  RC=0
   if command -v curl >/dev/null 2>&1; then
-    curl -sS --max-time 90 -H "Authorization: Bearer ARKAEL-GRATIS" -H "Content-Type: application/json" -d "$BODY" "$ARKAEL_URL" -o "$2" 2>/dev/null
+    curl -sS --max-time 120 -H "Authorization: Bearer ARKAEL-GRATIS" -H "Content-Type: application/json" -d "$BODY" "$ARKAEL_URL" -o "$2" 2>/dev/null; RC=$?
   elif command -v wget >/dev/null 2>&1; then
-    wget -q --timeout=90 --header="Authorization: Bearer ARKAEL-GRATIS" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$ARKAEL_URL" 2>/dev/null
+    wget -q --timeout=120 --header="Authorization: Bearer ARKAEL-GRATIS" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$ARKAEL_URL" 2>/dev/null; RC=$?
   else
     log "arkael gagal: curl/wget tidak ada"
     return 1
   fi
   if grep -q '"content":' "$2" 2>/dev/null; then log "arkael ok"; return 0; fi
+  SZ=$(wc -c < "$2" 2>/dev/null || echo 0)
   ERR=$(grep -o '"message": "[^"]*"' "$2" 2>/dev/null | head -1 | cut -c1-160)
-  log "arkael gagal ${ERR}"
+  log "arkael gagal rc=$RC bytes=$SZ ${ERR}"
   return 1
 }
 
@@ -434,13 +436,15 @@ cmd_detect() {
   mkdir -p "$DATA_DIR"
   : > "$DATA_DIR/detected_games"
   echo running > "$DATA_DIR/detect.state"
-  local list RESP line
-  list=$(pm list packages -3 2>/dev/null | sed 's/^package://' | tr -d '\r' | sort | head -n 300)
+  local list RESP line ok
+  list=$(pm list packages -3 2>/dev/null | sed 's/^package://' | tr -d '\r' | sort | head -n 200)
   if [ -z "$list" ]; then echo fail > "$DATA_DIR/detect.state"; return 1; fi
   local PROMPT="Dari daftar package Android berikut, pilih HANYA yang merupakan game (bukan aplikasi biasa). Balas hanya nama package persis seperti di daftar, satu per baris, tanpa penjelasan dan tanpa markdown. Jika tidak ada game, balas kata KOSONG.
 $list"
   RESP=$(mktemp "${TMPDIR:-/tmp}/arkael-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/arkael-resp.$$"
-  if arkael_request "$PROMPT" "$RESP" && extract_content "$RESP" "$RESP.txt"; then
+  ok=0
+  if arkael_request "$PROMPT" "$RESP"; then ok=1; else log "detect: percobaan 1 gagal, coba lagi"; sleep 3; arkael_request "$PROMPT" "$RESP" && ok=1; fi
+  if [ "$ok" = 1 ] && extract_content "$RESP" "$RESP.txt"; then
     while IFS= read -r line || [ -n "$line" ]; do
       line=$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
       valid_pkg "$line" || continue
@@ -458,6 +462,9 @@ jnum() { sed -n "s/.*\"$1\": *\([0-9]*\).*/\1/p" "$2" 2>/dev/null | head -1; }
 # Chat: Arkael AI membaca kondisi HP (hanya baca, tidak ada yang dieksekusi)
 cmd_chat() {
   local qf="$1" q RESP PROMPT ctx ans p n
+  local CLANG="${2:-id}"
+  local ERR_EMPTY='balasan kosong' ERR_NORESP='Arkael AI tidak merespons. Cek koneksi internet.'
+  [ "$CLANG" = "en" ] && ERR_EMPTY='empty reply' && ERR_NORESP='Arkael AI did not respond. Check your internet connection.'
   q=$(head -c 1000 "$qf" 2>/dev/null | tr -d '\000-\010\013-\037')
   rm -f "$qf"
   if [ -z "$q" ]; then echo '{"ok": false, "error": "pertanyaan kosong"}'; return 0; fi
@@ -491,25 +498,33 @@ Proses teratas:
 $(top -b -n 1 -m 8 2>/dev/null | head -n 14 | cut -c1-100)
 Log modul terakhir:
 $(tail -n 6 "$LOG" 2>/dev/null | cut -c1-140)"
-  PROMPT="Kamu adalah Arkael AI, asisten tuning gaming yang tertanam di HP Android pengguna. Jawab dalam Bahasa Indonesia yang santai dan ringkas (maksimal 8 kalimat), hanya berdasarkan data HP di bawah. Jika data yang dibutuhkan tidak ada, bilang tidak tahu, jangan mengarang. Kamu tidak bisa mengubah pengaturan sendiri; arahkan pengguna ke tab Beranda (pilih mode), tab Game (daftar game dan profil AI), atau tab Setelan (thermal guard, booster, notifikasi).
+  if [ "$CLANG" = "en" ]; then
+    PROMPT="You are Arkael AI, a gaming tuning assistant embedded in the user's Android phone. Answer in casual, concise English (max 8 sentences), based only on the phone data below. If the needed data is missing, say you don't know — don't make things up. You cannot change settings yourself; point the user to the Home tab (pick a mode), the Game tab (game list and AI profiles), or the Settings tab (thermal guard, booster, notifications).
+
+$ctx
+
+USER QUESTION: $q"
+  else
+    PROMPT="Kamu adalah Arkael AI, asisten tuning gaming yang tertanam di HP Android pengguna. Jawab dalam Bahasa Indonesia yang santai dan ringkas (maksimal 8 kalimat), hanya berdasarkan data HP di bawah. Jika data yang dibutuhkan tidak ada, bilang tidak tahu, jangan mengarang. Kamu tidak bisa mengubah pengaturan sendiri; arahkan pengguna ke tab Beranda (pilih mode), tab Game (daftar game dan profil AI), atau tab Setelan (thermal guard, booster, notifikasi).
 
 $ctx
 
 PERTANYAAN PENGGUNA: $q"
+  fi
   RESP=$(mktemp "${TMPDIR:-/tmp}/arkael-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/arkael-resp.$$"
   if ! arkael_request "$PROMPT" "$RESP"; then
     rm -f "$RESP"
-    echo '{"ok": false, "error": "Arkael AI tidak merespons. Cek koneksi internet."}'
+    printf '{"ok": false, "error": "%s"}' "$ERR_NORESP"
     return 0
   fi
   if ! extract_content "$RESP" "$RESP.txt"; then
     rm -f "$RESP" "$RESP.txt"
-    echo '{"ok": false, "error": "balasan kosong"}'
+    printf '{"ok": false, "error": "%s"}' "$ERR_EMPTY"
     return 0
   fi
   ans=$(jesc_ml "$(cat "$RESP.txt" 2>/dev/null)")
   rm -f "$RESP" "$RESP.txt"
-  if [ -z "$ans" ]; then echo '{"ok": false, "error": "balasan kosong"}'; return 0; fi
+  if [ -z "$ans" ]; then printf '{"ok": false, "error": "%s"}' "$ERR_EMPTY"; return 0; fi
   printf '{"ok": true, "answer": "%s"}' "$ans"
 }
 
@@ -555,7 +570,7 @@ case "$0" in
     case "$1" in
       game) cmd_game "$2" ;;
       detect) cmd_detect ;;
-      chat) cmd_chat "$2" ;;
+      chat) cmd_chat "$2" "$3" ;;
       *) main "$@" ;;
     esac
     ;;

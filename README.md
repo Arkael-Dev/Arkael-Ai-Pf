@@ -27,7 +27,8 @@ modul tetap jalan memakai profil bawaan.
 - **Monitor langsung**: baterai, suhu, RAM, beban dan frekuensi CPU, GPU.
 - **Tanya AI**: chat dengan Arkael AI yang membaca kondisi HP saat kamu bertanya
   (hanya baca, tidak mengubah apa pun).
-- **WebUI** 4 tab (Beranda, Game, Tanya AI, Setelan). Server lokal hanya di
+- **WebUI** 4 tab (Beranda, Game, Tanya AI, Setelan) dalam dua bahasa
+  (Indonesia/English, tombol ID/EN di atas). Server lokal hanya di
   `127.0.0.1:8765`.
 - **Aman**: hanya menulis ke path sysfs/proc yang benar-benar ada di
   perangkat; semua nilai divalidasi dulu.

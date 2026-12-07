@@ -24,6 +24,9 @@ fi
 
 # Ambil action dari QUERY_STRING
 ACTION=$(printf '%s' "$QUERY_STRING" | sed -n 's/.*action=\([a-z-]*\).*/\1/p')
+# Bahasa antarmuka (id/en) dari QUERY_STRING, default id
+LANG=$(printf '%s' "$QUERY_STRING" | sed -n 's/.*lang=\([a-z]*\).*/\1/p')
+case "$LANG" in en|id) ;; *) LANG=id ;; esac
 
 # Baca body POST mentah
 BODY=""
@@ -176,7 +179,7 @@ case "$ACTION" in
     mkdir -p "$DATA_DIR"
     QF="$DATA_DIR/chat_q.$$"
     printf '%s' "$BODY" > "$QF"
-    respond "$(sh "$TUNE" chat "$QF")"
+    respond "$(sh "$TUNE" chat "$QF" "$LANG")"
     ;;
   *)
     respond '{"ok": false, "error": "aksi tidak dikenal"}'

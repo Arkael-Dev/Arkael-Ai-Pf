@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.2
+- WebUI dua bahasa (Indonesia/English): tombol ID/EN di atas, pilihan tersimpan di HP; jawaban Tanya AI ikut bahasa yang dipilih.
+- Deteksi game diperbaiki dari log HP: request Arkael AI gagal karena kehabisan waktu (rute gratis lambat saat daftar aplikasi panjang). Batas request jadi 120 detik, deteksi otomatis coba 2x kalau gagal, daftar aplikasi dibatasi 200, WebUI menunggu sampai 270 detik.
+- Log kini mencatat kode error request (rc + ukuran balasan) supaya penyebab gagal langsung ketahuan.
+
 ## v1.2.1
 - Deteksi game diberi waktu lebih lama (tunggu sampai 120 detik, batas request AI 90 detik) karena rute gratis Arkael AI lambat saat daftar aplikasi panjang.
 - Footer WebUI menampilkan versi yang benar (v1.2.1).
