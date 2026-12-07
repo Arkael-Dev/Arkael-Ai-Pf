@@ -2,9 +2,9 @@
 # Arkael Gaming AI — tuning engine
 # Dipanggil oleh service.sh (boot), action.sh, dan CGI (WebUI).
 # Profil disimpan per mode di /data/adb/arkael_gaming/profile_<mode>.
-# Sumber profil: gemini (bila token ada) atau default (profil bawaan).
+# Sumber profil: arkael (Arkael AI, gratis tanpa token) atau default (profil bawaan).
 #
-# KEAMANAN: output Gemini TIDAK pernah dieksekusi. Hanya baris KEY=VALUE
+# KEAMANAN: output Arkael AI TIDAK pernah dieksekusi. Hanya baris KEY=VALUE
 # yang lolos allowlist + rentang nilai yang diterapkan, dan hanya ke path
 # sysfs/proc yang benar-benar ada di perangkat.
 DATA_DIR=${DATA_DIR:-/data/adb/arkael_gaming}
@@ -13,7 +13,6 @@ MODDIR=${MODDIR:-$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)}
 SYSFS_ROOT=${SYSFS_ROOT:-}
 LOG="$DATA_DIR/tune.log"
 MODE_FILE="$DATA_DIR/mode"
-KEY_FILE="$DATA_DIR/gemini_key"
 DEVICE_JSON="$DATA_DIR/device.json"
 WEBROOT="$MODDIR/webroot"
 APPLIED=""
@@ -149,16 +148,16 @@ default_profile() {
   } > "$1"
 }
 
-# Ambil field "text" dari JSON mentah Gemini -> teks polos
-extract_text() {
+# Ambil field choices[0].message.content dari JSON mentah Arkael AI -> teks polos
+extract_content() {
   # $1 = file JSON mentah, $2 = file teks keluar
-  grep -oE '"text": "([^"\\]|\\.)*"' "$1" 2>/dev/null | head -1 | sed 's/^"text": "//; s/"$//' > "$2.raw"
+  grep -oE '"content": *"([^"\\]|\\.)*"' "$1" 2>/dev/null | head -1 | sed 's/^"content": *"//; s/"$//' > "$2.raw"
   sed -e 's/\\n/\n/g' -e 's/\\"/"/g' -e 's/\\\\/\\/g' "$2.raw" > "$2" 2>/dev/null
   rm -f "$2.raw"
   [ -s "$2" ]
 }
 
-# Validasi balasan Gemini -> hanya baris KEY=VALUE yang lolos allowlist
+# Validasi balasan Arkael AI -> hanya baris KEY=VALUE yang lolos allowlist
 # dan rentang nilai yang ditulis ke file profil. TIDAK ada eval di sini.
 parse_profile() {
   # $1 = file teks balasan, $2 = file profil keluar
@@ -214,47 +213,36 @@ parse_profile() {
   return 0
 }
 
-# Kirim prompt ke Gemini. Coba beberapa model berurutan (model lama sudah dimatikan Google).
-# $1 = teks prompt, $2 = file untuk JSON balasan mentah. Return 0 bila ada balasan berisi teks.
-# Bisa dipaksa lewat file: echo nama-model > /data/adb/arkael_gaming/gemini_model
-gemini_request() {
-  [ -f "$KEY_FILE" ] || return 1
-  local KEY BODY ESC M URL ERR CM GOT MODELS
-  KEY=$(tr -d ' \n\r\t' < "$KEY_FILE" 2>/dev/null)
-  [ -z "$KEY" ] && return 1
+# Kirim prompt ke Arkael AI (gratis, tanpa token).
+# Endpoint OpenAI-compatible, model arkael-ai.
+# $1 = teks prompt, $2 = file untuk JSON balasan mentah. Return 0 bila ada balasan berisi content.
+ARKAEL_URL="https://arkaelcliper.us.ci/v1/chat/completions"
+arkael_request() {
+  local ESC BODY ERR
   ESC=$(jesc_ml "$1")
-  BODY="{\"contents\":[{\"parts\":[{\"text\":\"$ESC\"}]}]}"
-  MODELS="gemini-3.8-flash gemini-3.6-flash gemini-3.5-flash-lite gemini-2.5-flash"
-  if [ -s "$DATA_DIR/gemini_model" ]; then
-    CM=$(tr -d ' \n\r\t' < "$DATA_DIR/gemini_model" 2>/dev/null)
-    case "$CM" in ""|*[!A-Za-z0-9._-]*) ;; *) MODELS="$CM $MODELS" ;; esac
+  BODY="{\"model\":\"arkael-ai\",\"messages\":[{\"role\":\"user\",\"content\":\"$ESC\"}]}"
+  : > "$2"
+  if command -v curl >/dev/null 2>&1; then
+    curl -sS --max-time 60 -H "Authorization: Bearer ARKAEL-GRATIS" -H "Content-Type: application/json" -d "$BODY" "$ARKAEL_URL" -o "$2" 2>/dev/null
+  elif command -v wget >/dev/null 2>&1; then
+    wget -q --timeout=60 --header="Authorization: Bearer ARKAEL-GRATIS" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$ARKAEL_URL" 2>/dev/null
+  else
+    log "arkael gagal: curl/wget tidak ada"
+    return 1
   fi
-  GOT=1
-  for M in $MODELS; do
-    URL="https://generativelanguage.googleapis.com/v1beta/models/$M:generateContent"
-    : > "$2"
-    if command -v curl >/dev/null 2>&1; then
-      curl -sS --max-time 40 -H "x-goog-api-key: $KEY" -H "Content-Type: application/json" -d "$BODY" "$URL" -o "$2" 2>/dev/null
-    elif command -v wget >/dev/null 2>&1; then
-      wget -q --timeout=40 --header="x-goog-api-key: $KEY" --header="Content-Type: application/json" --post-data="$BODY" -O "$2" "$URL" 2>/dev/null
-    else
-      break
-    fi
-    if grep -q '"text"' "$2" 2>/dev/null; then GOT=0; log "gemini ok model=$M"; break; fi
-    # Catat alasan gagal (token tidak pernah ikut tercatat)
-    ERR=$(grep -o '"message": "[^"]*"' "$2" 2>/dev/null | head -1 | cut -c1-160)
-    log "gemini gagal model=$M ${ERR}"
-  done
-  return $GOT
+  if grep -q '"content":' "$2" 2>/dev/null; then log "arkael ok"; return 0; fi
+  ERR=$(grep -o '"message": "[^"]*"' "$2" 2>/dev/null | head -1 | cut -c1-160)
+  log "arkael gagal ${ERR}"
+  return 1
 }
 
-# Panggil Gemini untuk profil tuning mode $1; hasil teks polos ke file $2.
-gemini_call() {
+# Panggil Arkael AI untuk profil tuning mode $1; hasil teks polos ke file $2.
+ai_call() {
   local PROMPT RESP
   PROMPT="Kamu adalah tuner gaming Android. Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU, mode $MODE. Buat profil tuning gaming. Balas HANYA baris KEY=VALUE, tanpa markdown, tanpa penjelasan, tanpa teks lain. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
-  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
-  if ! gemini_request "$PROMPT" "$RESP"; then rm -f "$RESP"; return 1; fi
-  extract_text "$RESP" "$2"
+  RESP=$(mktemp "${TMPDIR:-/tmp}/arkael-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/arkael-resp.$$"
+  if ! arkael_request "$PROMPT" "$RESP"; then rm -f "$RESP"; return 1; fi
+  extract_content "$RESP" "$2"
   local rc=$?
   rm -f "$RESP"
   return $rc
@@ -356,7 +344,7 @@ apply_profile() {
 }
 
 write_status() {
-  # $1 = mode, $2 = source (gemini/default)
+  # $1 = mode, $2 = source (arkael/default)
   mkdir -p "$WEBROOT" 2>/dev/null
   local applied_json="" first=1
   for kv in $APPLIED; do
@@ -364,8 +352,6 @@ write_status() {
     if [ $first -eq 1 ]; then first=0; else applied_json="$applied_json, "; fi
     applied_json="$applied_json\"$k\": \"$v\""
   done
-  local token_set=false
-  [ -s "$KEY_FILE" ] && token_set=true
   {
     echo "{"
     echo "  \"device\": \"$(json_escape "$MODEL")\","
@@ -375,7 +361,7 @@ write_status() {
     echo "  \"mode\": \"$1\","
     echo "  \"source\": \"$2\","
     echo "  \"last_tune\": \"$(now_iso)\","
-    echo "  \"token_set\": $token_set,"
+    echo "  \"ai\": \"arkael\","
     echo "  \"applied\": { $applied_json }"
     echo "}"
   } > "$WEBROOT/status.json" 2>/dev/null || log "status.json gagal ditulis"
@@ -417,7 +403,7 @@ ensure_profile() {
   MODE=$old
 }
 
-# Profil khusus satu game (AI Gemini bila ada token, kalau gagal profil performa bawaan)
+# Profil khusus satu game (Arkael AI, kalau gagal profil performa bawaan)
 cmd_game() {
   local pkg="$1" out RESP SRC note old="$MODE"
   valid_pkg "$pkg" || { log "game: package tidak valid"; return 1; }
@@ -426,17 +412,15 @@ cmd_game() {
   MODE=performa
   out="$DATA_DIR/gprofile_$pkg"
   SRC=default; note=""
-  if [ -s "$KEY_FILE" ]; then
-    local PROMPT="Kamu adalah tuner gaming Android. Game: $pkg (nama package; tebak game apa, genre, dan apakah lebih berat di CPU atau GPU). Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU. Buat profil tuning khusus game ini untuk performa stabil. Baris pertama: JENIS: GPU-berat atau CPU-berat atau seimbang atau ringan, lalu tanda minus dan alasan singkat maksimal 80 karakter tanpa tanda kutip. Baris berikutnya HANYA baris KEY=VALUE, tanpa markdown. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
-    RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
-    if gemini_request "$PROMPT" "$RESP" && extract_text "$RESP" "$RESP.txt" \
-       && parse_profile "$RESP.txt" "$out.new" && [ -s "$out.new" ]; then
-      mv "$out.new" "$out"
-      SRC=gemini
-      note=$(grep -m1 '^JENIS:' "$RESP.txt" | cut -c8- | tr -cd 'A-Za-z0-9 .,()/+_-' | cut -c1-100)
-    fi
-    rm -f "$RESP" "$RESP.txt" "$out.new"
+  local PROMPT="Kamu adalah tuner gaming Android. Game: $pkg (nama package; tebak game apa, genre, dan apakah lebih berat di CPU atau GPU). Perangkat: SoC $SOC, RAM ${RAM_GB}GB, CPU $CORES core, governor tersedia: $GOVS, frekuensi CPU $CPU_MIN-$CPU_MAX, GPU $GPU. Buat profil tuning khusus game ini untuk performa stabil. Baris pertama: JENIS: GPU-berat atau CPU-berat atau seimbang atau ringan, lalu tanda minus dan alasan singkat maksimal 80 karakter tanpa tanda kutip. Baris berikutnya HANYA baris KEY=VALUE, tanpa markdown. Kunci yang boleh dipakai: cpu_governor, cpu_max_freq, cpu_min_freq, gpu_governor, gpu_max_freq, swappiness, dirty_ratio, read_ahead_kb. cpu_max_freq dan cpu_min_freq harus di antara $CPU_MIN dan $CPU_MAX. swappiness dan dirty_ratio 0-100. read_ahead_kb 128-4096."
+  RESP=$(mktemp "${TMPDIR:-/tmp}/arkael-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/arkael-resp.$$"
+  if arkael_request "$PROMPT" "$RESP" && extract_content "$RESP" "$RESP.txt" \
+     && parse_profile "$RESP.txt" "$out.new" && [ -s "$out.new" ]; then
+    mv "$out.new" "$out"
+    SRC=arkael
+    note=$(grep -m1 '^JENIS:' "$RESP.txt" | cut -c8- | tr -cd 'A-Za-z0-9 .,()/+_-' | cut -c1-100)
   fi
+  rm -f "$RESP" "$RESP.txt" "$out.new"
   [ "$SRC" = "default" ] && default_profile "$out"
   echo "$SRC" > "$out.source"
   echo "$note" > "$out.note"
@@ -445,19 +429,18 @@ cmd_game() {
   log "game profil $pkg source=$SRC"
 }
 
-# Minta Gemini memilih mana yang game dari aplikasi terpasang
+# Minta Arkael AI memilih mana yang game dari aplikasi terpasang
 cmd_detect() {
   mkdir -p "$DATA_DIR"
   : > "$DATA_DIR/detected_games"
   echo running > "$DATA_DIR/detect.state"
-  if [ ! -s "$KEY_FILE" ]; then echo nokey > "$DATA_DIR/detect.state"; return 1; fi
   local list RESP line
   list=$(pm list packages -3 2>/dev/null | sed 's/^package://' | tr -d '\r' | sort | head -n 300)
   if [ -z "$list" ]; then echo fail > "$DATA_DIR/detect.state"; return 1; fi
   local PROMPT="Dari daftar package Android berikut, pilih HANYA yang merupakan game (bukan aplikasi biasa). Balas hanya nama package persis seperti di daftar, satu per baris, tanpa penjelasan dan tanpa markdown. Jika tidak ada game, balas kata KOSONG.
 $list"
-  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
-  if gemini_request "$PROMPT" "$RESP" && extract_text "$RESP" "$RESP.txt"; then
+  RESP=$(mktemp "${TMPDIR:-/tmp}/arkael-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/arkael-resp.$$"
+  if arkael_request "$PROMPT" "$RESP" && extract_content "$RESP" "$RESP.txt"; then
     while IFS= read -r line || [ -n "$line" ]; do
       line=$(printf '%s' "$line" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
       valid_pkg "$line" || continue
@@ -472,13 +455,12 @@ $list"
 
 jnum() { sed -n "s/.*\"$1\": *\([0-9]*\).*/\1/p" "$2" 2>/dev/null | head -1; }
 
-# Chat: Gemini membaca kondisi HP (hanya baca, tidak ada yang dieksekusi)
+# Chat: Arkael AI membaca kondisi HP (hanya baca, tidak ada yang dieksekusi)
 cmd_chat() {
   local qf="$1" q RESP PROMPT ctx ans p n
   q=$(head -c 1000 "$qf" 2>/dev/null | tr -d '\000-\010\013-\037')
   rm -f "$qf"
   if [ -z "$q" ]; then echo '{"ok": false, "error": "pertanyaan kosong"}'; return 0; fi
-  if [ ! -s "$KEY_FILE" ]; then echo '{"ok": false, "error": "Token Gemini belum diisi (tab Setelan)"}'; return 0; fi
   mkdir -p "$DATA_DIR"
   load_specs; MODE=$(get_mode); load_settings
   read_battery; read_soc_temp; read_ram; read_cpu; sleep 1; read_cpu
@@ -514,14 +496,19 @@ $(tail -n 6 "$LOG" 2>/dev/null | cut -c1-140)"
 $ctx
 
 PERTANYAAN PENGGUNA: $q"
-  RESP=$(mktemp "${TMPDIR:-/tmp}/gemini-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/gemini-resp.$$"
-  if ! gemini_request "$PROMPT" "$RESP"; then
+  RESP=$(mktemp "${TMPDIR:-/tmp}/arkael-resp.XXXXXX" 2>/dev/null) || RESP="/tmp/arkael-resp.$$"
+  if ! arkael_request "$PROMPT" "$RESP"; then
     rm -f "$RESP"
-    echo '{"ok": false, "error": "Gemini tidak merespons. Cek token dan koneksi internet."}'
+    echo '{"ok": false, "error": "Arkael AI tidak merespons. Cek koneksi internet."}'
     return 0
   fi
-  ans=$(grep -oE '"text": "([^"\\]|\\.)*"' "$RESP" | sed 's/^"text": "//; s/"$//' | tr -d '\n')
-  rm -f "$RESP"
+  if ! extract_content "$RESP" "$RESP.txt"; then
+    rm -f "$RESP" "$RESP.txt"
+    echo '{"ok": false, "error": "balasan kosong"}'
+    return 0
+  fi
+  ans=$(jesc_ml "$(cat "$RESP.txt" 2>/dev/null)")
+  rm -f "$RESP" "$RESP.txt"
   if [ -z "$ans" ]; then echo '{"ok": false, "error": "balasan kosong"}'; return 0; fi
   printf '{"ok": true, "answer": "%s"}' "$ans"
 }
@@ -534,16 +521,16 @@ main() {
   PROFILE="$DATA_DIR/profile_$MODE"
   SOURCE="default"
   if [ "$FORCE" = "force" ] || [ ! -f "$PROFILE" ]; then
-    # Buat profil baru: Gemini dulu bila token ada, kalau gagal pakai bawaan
-    if [ -s "$KEY_FILE" ] && gemini_call "$MODE" "$DATA_DIR/gemini_raw.txt"; then
-      if parse_profile "$DATA_DIR/gemini_raw.txt" "$DATA_DIR/profile_new" && [ -s "$DATA_DIR/profile_new" ]; then
+    # Buat profil baru: Arkael AI dulu, kalau gagal pakai bawaan
+    if ai_call "$MODE" "$DATA_DIR/ai_raw.txt"; then
+      if parse_profile "$DATA_DIR/ai_raw.txt" "$DATA_DIR/profile_new" && [ -s "$DATA_DIR/profile_new" ]; then
         mv "$DATA_DIR/profile_new" "$PROFILE"
-        SOURCE="gemini"
+        SOURCE="arkael"
       else
         default_profile "$PROFILE"
         SOURCE="default"
       fi
-      rm -f "$DATA_DIR/gemini_raw.txt"
+      rm -f "$DATA_DIR/ai_raw.txt"
     else
       default_profile "$PROFILE"
       SOURCE="default"
@@ -553,7 +540,7 @@ main() {
     # Pakai profil tersimpan; sumbernya dibaca dari file .source
     if [ -f "$PROFILE.source" ]; then
       SOURCE=$(tr -d ' \n\r\t' < "$PROFILE.source" 2>/dev/null)
-      [ "$SOURCE" != "gemini" ] && SOURCE="default"
+      [ "$SOURCE" != "arkael" ] && SOURCE="default"
     fi
   fi
   apply_profile "$PROFILE"

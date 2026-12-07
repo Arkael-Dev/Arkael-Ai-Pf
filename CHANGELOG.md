@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.2.0
+- Semua AI kini lewat Arkael AI (gratis, tanpa token): Tanya AI, deteksi game, profil tuning, dan profil khusus tiap game.
+- Gemini dihapus total — tidak ada lagi kartu token di WebUI, tidak ada lagi kunci yang perlu diisi.
+- Profil AI kini berlabel "Profil Arkael AI".
+
 ## v1.1.1
 - Update otomatis: Magisk, KernelSU, dan APatch kini menawarkan versi baru langsung dari daftar modul (lewat `update.json`).
 - Rilis baru kini memperbarui `update.json` secara otomatis.

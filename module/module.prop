@@ -1,7 +1,7 @@
 id=arkael_gaming_ai
 name=Arkael Gaming AI
-version=v1.1.1
-versionCode=7
+version=v1.2.0
+versionCode=8
 author=Arkael AI
 updateJson=https://raw.githubusercontent.com/Arkael-Dev/Arkael-Ai-Pf/main/update.json
-description=Modul gaming universal: tuning CPU/GPU/RAM, auto profil per game, thermal guard, booster, dan chat AI Gemini yang membaca kondisi HP. Tanpa token pun tetap jalan dengan profil bawaan.
+description=Modul gaming universal: tuning CPU/GPU/RAM, auto profil per game, thermal guard, booster, dan chat AI Arkael AI yang membaca kondisi HP. Gratis, tanpa token.

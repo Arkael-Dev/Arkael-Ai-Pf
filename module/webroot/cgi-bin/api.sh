@@ -1,10 +1,9 @@
 #!/system/bin/sh
 # Arkael Gaming AI — CGI backend untuk WebUI (busybox httpd)
 # Dijalankan oleh busybox httpd (file +x di bawah webroot dianggap CGI).
-# Endpoint: ?action=status | save-token | set-mode | tune-now
+# Endpoint: ?action=status | set-mode | tune-now | live | games | add-game | del-game | apps | gen-game | detect-start | detected | get-settings | set-setting | chat
 # Body POST dikirim mentah (bukan form-encoded) supaya tidak perlu
-# URL-decoding; semua input divalidasi di sini. Token TIDAK pernah
-# ditulis ke log atau dikembalikan di respons.
+# URL-decoding; semua input divalidasi di sini.
 MODDIR=$(cd "$(dirname "$0")/../.." 2>/dev/null && pwd)
 DATA_DIR=/data/adb/arkael_gaming
 TUNE="$MODDIR/scripts/tune.sh"
@@ -43,34 +42,7 @@ case "$ACTION" in
       MODE="seimbang"
       [ -f "$DATA_DIR/mode" ] && MODE=$(tr -d ' \n\r\t' < "$DATA_DIR/mode" 2>/dev/null)
       case "$MODE" in performa|seimbang|hemat) ;; *) MODE="seimbang";; esac
-      TOKEN_SET=false
-      [ -s "$DATA_DIR/gemini_key" ] && TOKEN_SET=true
-      respond "{\"device\": \"-\", \"soc\": \"-\", \"ram_gb\": 0, \"android\": \"-\", \"mode\": \"$MODE\", \"source\": \"default\", \"last_tune\": \"-\", \"token_set\": $TOKEN_SET, \"applied\": {}}"
-    fi
-    ;;
-  save-token)
-    # Token Gemini: 10-200 karakter, huruf/angka/_/-/. saja, tanpa baris baru
-    # Tolak body multi-baris (newline/CR di tengah) sebelum stripping.
-    NL_CHECK=$(printf '%s' "$BODY" | tr -d '\n\r')
-    if [ "$NL_CHECK" != "$BODY" ]; then
-      respond '{"ok": false, "error": "token tidak valid"}'
-    else
-      TOKEN=$(printf '%s' "$BODY" | tr -d ' \t')
-      case "$TOKEN" in
-        *[!A-Za-z0-9._-]*) respond '{"ok": false, "error": "token tidak valid"}' ;;
-        *)
-          if [ ${#TOKEN} -lt 10 ] || [ ${#TOKEN} -gt 200 ]; then
-            respond '{"ok": false, "error": "panjang token tidak valid"}'
-          else
-            mkdir -p "$DATA_DIR"
-            printf '%s' "$TOKEN" > "$DATA_DIR/gemini_key"
-            chmod 600 "$DATA_DIR/gemini_key"
-            # Langsung buat profil dari Gemini dengan token baru (latar belakang)
-            nohup sh "$TUNE" force >> "$DATA_DIR/tune.log" 2>&1 &
-            respond '{"ok": true}'
-          fi
-          ;;
-      esac
+      respond "{\"device\": \"-\", \"soc\": \"-\", \"ram_gb\": 0, \"android\": \"-\", \"mode\": \"$MODE\", \"source\": \"default\", \"last_tune\": \"-\", \"ai\": \"arkael\", \"applied\": {}}"
     fi
     ;;
   set-mode)
@@ -78,7 +50,7 @@ case "$ACTION" in
       performa|seimbang|hemat)
         mkdir -p "$DATA_DIR"
         printf '%s' "$BODY" > "$DATA_DIR/mode"
-        # Tuning jalan di latar belakang (bisa makan waktu bila panggil Gemini)
+        # Tuning jalan di latar belakang (bisa makan waktu bila panggil Arkael AI)
         nohup sh "$TUNE" >> "$DATA_DIR/tune.log" 2>&1 &
         respond "{\"ok\": true, \"mode\": \"$(json_escape "$BODY")\", \"status\": \"tuning\"}"
         ;;
@@ -88,7 +60,7 @@ case "$ACTION" in
     esac
     ;;
   tune-now)
-    # Tuning ulang paksa (panggil Gemini bila token ada)
+    # Tuning ulang paksa (panggil Arkael AI)
     nohup sh "$TUNE" force >> "$DATA_DIR/tune.log" 2>&1 &
     respond '{"ok": true, "status": "tuning"}'
     ;;
@@ -113,7 +85,7 @@ case "$ACTION" in
         PS=none; PN=""; BUSY=false
         if [ -s "$DATA_DIR/gprofile_$PK" ]; then
           PS=$(tr -d ' \r\n\t' < "$DATA_DIR/gprofile_$PK.source" 2>/dev/null)
-          case "$PS" in gemini|default) ;; *) PS=default ;; esac
+          case "$PS" in arkael|default) ;; *) PS=default ;; esac
           PN=$(head -c 120 "$DATA_DIR/gprofile_$PK.note" 2>/dev/null | tr -d '\r\n')
         fi
         [ -f "$DATA_DIR/gen_$PK.run" ] && BUSY=true
@@ -188,9 +160,7 @@ case "$ACTION" in
     ;;
   get-settings)
     load_settings
-    TOKEN_SET=false
-    [ -s "$DATA_DIR/gemini_key" ] && TOKEN_SET=true
-    respond "{\"auto_game\": $S_AUTO_GAME, \"booster_ram\": $S_BOOSTER_RAM, \"booster_kill\": $S_BOOSTER_KILL, \"booster_dnd\": $S_BOOSTER_DND, \"thermal_guard\": $S_THERMAL_GUARD, \"temp_limit\": $S_TEMP_LIMIT, \"auto_hemat\": $S_AUTO_HEMAT, \"notif\": $S_NOTIF, \"token_set\": $TOKEN_SET}"
+    respond "{\"auto_game\": $S_AUTO_GAME, \"booster_ram\": $S_BOOSTER_RAM, \"booster_kill\": $S_BOOSTER_KILL, \"booster_dnd\": $S_BOOSTER_DND, \"thermal_guard\": $S_THERMAL_GUARD, \"temp_limit\": $S_TEMP_LIMIT, \"auto_hemat\": $S_AUTO_HEMAT, \"notif\": $S_NOTIF}"
     ;;
   set-setting)
     SK=${BODY%%=*}
@@ -202,7 +172,7 @@ case "$ACTION" in
     fi
     ;;
   chat)
-    # Tanya Gemini; modul menyertakan kondisi HP saat ini sebagai konteks (hanya baca)
+    # Tanya Arkael AI; modul menyertakan kondisi HP saat ini sebagai konteks (hanya baca)
     mkdir -p "$DATA_DIR"
     QF="$DATA_DIR/chat_q.$$"
     printf '%s' "$BODY" > "$QF"

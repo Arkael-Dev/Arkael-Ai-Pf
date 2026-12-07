@@ -252,10 +252,10 @@
     <div class="hero">
       <div class="logo-ring"><img src="logo.png" alt="Arkael AI"></div>
       <h1>Arkael Gaming AI</h1>
-      <p>Tuning gaming otomatis dengan AI Gemini</p>
+      <p>Tuning gaming otomatis dengan Arkael AI</p>
       <div class="pills">
         <span class="pill" id="pillSource"><span class="dot"></span><span id="pillSourceTxt">Memuat...</span></span>
-        <span class="pill" id="pillToken"><span class="dot"></span><span id="pillTokenTxt">Token</span></span>
+        <span class="pill ok" id="pillAI"><span class="dot"></span><span id="pillAITxt">Arkael AI</span></span>
       </div>
     </div>
 
@@ -328,7 +328,7 @@
       </h2>
       <div id="gameList"><div class="skeleton">Memuat...</div></div>
       <div class="msg" id="gameMsg"></div>
-      <p class="note">Tekan <b>Profil AI</b> supaya Gemini menyusun setelan khusus game itu sesuai spek HP-mu. Tanpa token, dipakai profil Performa bawaan.</p>
+      <p class="note">Tekan <b>Profil AI</b> supaya Arkael AI menyusun setelan khusus game itu sesuai spek HP-mu. Tanpa koneksi, dipakai profil Performa bawaan.</p>
     </div>
 
     <div class="card">
@@ -364,7 +364,7 @@
         <input type="text" id="chatIn" maxlength="250" placeholder="Tulis pertanyaan..." autocomplete="off">
         <button class="btn" id="chatSend" aria-label="Kirim"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
       </div>
-      <p class="note">Setiap pertanyaan mengirim ringkasan kondisi HP (model, baterai, suhu, RAM, CPU, nama aplikasi di layar, dan proses teratas) ke API Gemini Google. AI hanya menjawab, tidak mengubah apa pun di HP.</p>
+      <p class="note">Setiap pertanyaan mengirim ringkasan kondisi HP (model, baterai, suhu, RAM, CPU, nama aplikasi di layar, dan proses teratas) ke Arkael AI. AI hanya menjawab, tidak mengubah apa pun di HP.</p>
     </div>
   </section>
 
@@ -374,15 +374,10 @@
 
     <div class="card">
       <h2>
-        <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2 20 3M16 7l3 3M14 9l2 2"/></svg>
-        Token Gemini
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg>
+        AI Arkael
       </h2>
-      <input type="password" id="token" placeholder="Tempel token Gemini (AIza... / AQ....)" autocomplete="off">
-      <button class="btn" id="saveToken">
-        <svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Simpan Token
-      </button>
-      <div class="msg" id="tokenMsg"></div>
-      <p class="note">Token hanya tersimpan di HP kamu (<code>/data/adb/arkael_gaming/gemini_key</code>) dan hanya dikirim ke API Gemini Google. Token gratis bisa dibuat di Google AI Studio.</p>
+      <p class="note">Semua fitur AI (Tanya AI, deteksi game, profil tuning, profil tiap game) memakai Arkael AI — gratis, tanpa token, tanpa perlu isi apa pun. Buka tab Beranda lalu tekan <b>Terapkan Sekarang</b> untuk menyusun profil dengan AI.</p>
     </div>
 
     <div class="card">
@@ -500,11 +495,11 @@ function renderStatus(d) {
     }
   }
   $('status').innerHTML = h;
-  var gem = d.source === 'gemini';
-  $('pillSource').className = 'pill ' + (gem ? 'ok' : 'warn');
-  $('pillSourceTxt').textContent = gem ? 'Profil Gemini AI' : 'Profil bawaan';
-  $('pillToken').className = 'pill ' + (d.token_set ? 'ok' : 'warn');
-  $('pillTokenTxt').textContent = d.token_set ? 'Token tersimpan' : 'Token belum diisi';
+  var ai = d.source === 'arkael';
+  $('pillSource').className = 'pill ' + (ai ? 'ok' : 'warn');
+  $('pillSourceTxt').textContent = ai ? 'Profil Arkael AI' : 'Profil bawaan';
+  $('pillAI').className = 'pill ok';
+  $('pillAITxt').textContent = 'Arkael AI aktif';
   document.querySelectorAll('.mode-btn').forEach(function(b) {
     b.classList.toggle('active', b.getAttribute('data-mode') === d.mode);
   });
@@ -595,7 +590,7 @@ function renderGames(d) {
     h = '<div class="skeleton">Belum ada game. Tambahkan dari bawah.</div>';
   }
   myGames.forEach(function(g) {
-    var badge = g.profile === 'gemini' ? '<span class="badge ai">Profil AI</span>'
+    var badge = g.profile === 'arkael' ? '<span class="badge ai">Profil AI</span>'
               : g.profile === 'default' ? '<span class="badge def">Bawaan</span>'
               : '<span class="badge none">Belum</span>';
     if (g.busy) busy = true;
@@ -608,7 +603,7 @@ function renderGames(d) {
   $('gameList').querySelectorAll('[data-gen]').forEach(function(b) {
     b.addEventListener('click', function() {
       api('gen-game', b.getAttribute('data-gen')).then(function(r) {
-        if (r.ok) { say('gameMsg', 'Gemini menyusun profil, tunggu sekitar 10-30 detik...', true); b.disabled = true; pollGames(); }
+        if (r.ok) { say('gameMsg', 'Arkael AI menyusun profil, tunggu sekitar 10-30 detik...', true); b.disabled = true; pollGames(); }
         else say('gameMsg', 'Gagal: ' + (r.error || ''), false);
       }).catch(function() { say('gameMsg', 'Server lokal tidak merespons.', false); });
     });
@@ -681,10 +676,8 @@ function pollDetect() {
       detected = d.games || [];
       say('detectMsg', detected.length ? 'AI menemukan ' + detected.length + ' game:' : 'AI tidak menemukan game di HP-mu.', true);
       renderDetected();
-    } else if (d.state === 'nokey') {
-      say('detectMsg', 'Isi token Gemini dulu di tab Setelan.', false);
     } else {
-      say('detectMsg', 'Gagal mendeteksi. Cek token dan koneksi.', false);
+      say('detectMsg', 'Gagal mendeteksi. Cek koneksi internet.', false);
     }
   }).catch(function() { $('detectBtn').disabled = false; say('detectMsg', 'Server lokal tidak merespons.', false); });
 }
@@ -750,20 +743,6 @@ document.querySelectorAll('[data-set]').forEach(function(c) {
 });
 $('tempLimit').addEventListener('input', function() { $('limitVal').innerHTML = this.value + '&deg;C'; });
 $('tempLimit').addEventListener('change', function() { saveSetting('temp_limit', this.value); });
-$('saveToken').addEventListener('click', function() {
-  var t = $('token').value.trim();
-  if (t.length < 10) { say('tokenMsg', 'Token terlalu pendek.', false); return; }
-  api('save-token', t).then(function(d) {
-    if (d.ok) {
-      say('tokenMsg', 'Token tersimpan. Gemini menyusun profil, tunggu beberapa detik...', true);
-      $('token').value = '';
-      loadStatus();
-      setTimeout(loadStatus, 8000);
-    } else {
-      say('tokenMsg', 'Gagal: ' + (d.error || 'tidak diketahui'), false);
-    }
-  }).catch(function() { say('tokenMsg', 'Server lokal tidak merespons.', false); });
-});
 
 loadStatus();
 loadLive();
